@@ -20,6 +20,13 @@ const projectSchema = z.object({
   timeLeft: z.number().optional(),
 });
 
+const syncSchema = z.object({
+  html: file.optional(),
+  css: file.optional(),
+  js: file.optional(),
+  patches: z.array(z.any()).optional(),
+});
+
 const BUFFER_FIELDS = ['html', 'css', 'js', 'updatedAt'] as const;
 const PROJECT_ID_TTL = 3600;
 
@@ -229,7 +236,7 @@ import jsonpatch from 'fast-json-patch';
 codeRouter.patch('/sync/:projectId', verifyToken, conflictLock, async (req: Request, res: Response): Promise<any> => {
   try {
     const { projectId } = req.params;
-    const { patches, html, css, js } = req.body;
+    const { patches, html, css, js } = syncSchema.parse(req.body ?? {});
 
     if (!Array.isArray(patches) && html === undefined && css === undefined && js === undefined) {
       return res.status(400).json({ message: 'Invalid sync data: either patches or fragments must be provided' });
@@ -273,7 +280,10 @@ codeRouter.patch('/sync/:projectId', verifyToken, conflictLock, async (req: Requ
       next = { ...currentData, ...changed };
     } else if (Array.isArray(patches)) {
       // RFC6902 patches
-      next = jsonpatch.applyPatch(currentData, patches).newDocument;
+      const patched = jsonpatch.applyPatch({ ...currentData }, patches).newDocument;
+      // Only the code can be patched: never the owner, and never into something other than text
+      const { html: h, css: c, js: j } = syncSchema.parse({ html: patched.html, css: patched.css, js: patched.js });
+      next = { ...currentData, html: h ?? '', css: c ?? '', js: j ?? '' };
       next.updatedAt = new Date().toISOString();
       changed = next;
     } else {
@@ -307,6 +317,10 @@ codeRouter.patch('/sync/:projectId', verifyToken, conflictLock, async (req: Requ
 
     res.json({ ...changed, status: 'synced_fragment' });
   } catch (error: any) {
+    if (error instanceof z.ZodError) {
+      const tooBig = error.errors.some((e) => e.code === 'too_big');
+      return res.status(tooBig ? 413 : 400).json({ message: error.errors[0].message, errors: error.errors });
+    }
     logger.error('[PATCH /api/v1/code/sync] Error:', error);
     res.status(500).json({ message: 'Incremental sync failed', error: error.message });
   }

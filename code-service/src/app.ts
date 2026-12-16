@@ -18,7 +18,6 @@ import { metrics } from './config/metrics';
 import { codeRouter } from './routes/code.route';
 import { startEventsConsumer, isKafkaConnected, stopEventsConsumer } from './events/consumer';
 import { startFlusherWorker } from './scripts/flusher.worker';
-import { startCodeJanitor } from './scripts/janitor.worker';
 import { jsonBody } from './middlewares/body.middleware';
 
 const app = express();
@@ -53,7 +52,6 @@ const startServer = async () => {
     logger.info('Connected to MongoDB');
 
     startFlusherWorker();
-    startCodeJanitor();
 
     const server = app.listen(config.PORT, () => {
       logger.info(`${config.SERVICE_NAME} running on port ${config.PORT}`);

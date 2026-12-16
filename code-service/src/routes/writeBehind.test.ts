@@ -163,3 +163,17 @@ test('large projects save (up to MAX_FILE_CHARS per file); bigger files are refu
   assert.equal((await api('POST', '/save', { name: 'big', html: tooBig })).status, 400);
   assert.equal((await api('PATCH', `/sync/${saved.body._id}`, { css: tooBig })).status, 413);
 });
+
+test('a patch changes the code only: never the owner, and never into something other than text', { skip }, async () => {
+  const { body } = await api('POST', '/save', { name: 'patched', html: 'a' });
+  await pause(20);
+  const sync = (patches: unknown) => api('PATCH', `/sync/${body._id}`, { patches });
+
+  assert.equal((await sync([{ op: 'replace', path: '/html', value: 'b' }])).status, 200);
+  await pause(20);
+  await sync([{ op: 'replace', path: '/userId', value: 'someone-else' }]);
+  assert.equal(await redis.hget(`project:buffer:${body._id}`, 'userId'), USER);
+  await pause(20);
+  assert.equal((await sync([{ op: 'replace', path: '/css', value: { not: 'text' } }])).status, 400);
+  assert.equal((await api('GET', `/${body._id}`)).body.html, 'b');
+});
