@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useWakeBackend } from "@/components/WakeBackend";
 import { forgetUser } from "@/lib/session";
 import { EMAIL_PASSWORD_AUTH } from "@/lib/features";
+import { SITE_NAME } from "@/lib/site";
 import { useSession } from "../../../lib/auth-client";
 import { AuthCard, FieldError, FormMessage, GoogleButton, OrDivider } from "@/components/auth/AuthCard";
 import { Button } from "@/components/ui/button";
@@ -135,7 +136,7 @@ export default function LoginPage() {
 
   return (
     <AuthCard
-      title="Log in to CEditor"
+      title={`Log in to ${SITE_NAME}`}
       subtitle="Welcome back. Pick up where you left off."
       footer={
         <>

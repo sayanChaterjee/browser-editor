@@ -123,6 +123,13 @@
     animation: fadeIn 0.15s ease-out;
   }
 
+  /* Soft colour behind the home page's hero and closing banner */
+  .bg-glow {
+    background-image:
+      radial-gradient(ellipse 45% 55% at 22% 8%, rgb(67 56 202 / 0.42), transparent),
+      radial-gradient(ellipse 45% 50% at 78% 4%, rgb(14 116 144 / 0.36), transparent);
+  }
+
   /* Faint grid used behind the landing and sign-in pages */
   .bg-grid {
     background-size: 64px 64px;

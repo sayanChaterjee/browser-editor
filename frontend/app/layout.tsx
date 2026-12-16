@@ -17,11 +17,15 @@ import DeviceRestriction from "@/components/DeviceRestriction";
 import GlobalSecurity from "@/components/GlobalSecurity";
 import BackendBusy from "@/components/BackendBusy";
 import NavigationProgress from "@/components/NavigationProgress";
+import { SITE_DESCRIPTION, SITE_NAME, SITE_TAGLINE, SITE_URL } from "@/lib/site";
 import { Suspense } from "react";
 
 export const metadata: Metadata = {
-  title: "CEditor",
-  description: "Write HTML, CSS and JavaScript with a live preview, in your browser.",
+  metadataBase: new URL(SITE_URL),
+  title: { default: `${SITE_NAME}: ${SITE_TAGLINE}`, template: `%s · ${SITE_NAME}` },
+  description: SITE_DESCRIPTION,
+  openGraph: { type: "website", siteName: SITE_NAME, title: `${SITE_NAME}: ${SITE_TAGLINE}`, description: SITE_DESCRIPTION },
+  twitter: { card: "summary_large_image" },
 };
 
 export default async function RootLayout({

@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { ArrowRight, Laptop } from "lucide-react";
+import { REPO_URL, SITE_NAME } from "@/lib/site";
 
 // Pages that need a large screen; the rest (landing, sign-in, projects, the contests list)
 // work on any size. "/contests/" is a contest room, not the list.
@@ -31,13 +32,13 @@ export default function DeviceRestriction({ children }: { children: React.ReactN
           <div className="mx-auto flex size-12 items-center justify-center rounded-xl border border-border bg-card">
             <Laptop className="size-5 text-foreground" />
           </div>
-          <h2 className="mt-6 text-2xl font-semibold tracking-tight text-foreground">Open CEditor on a larger screen</h2>
+          <h2 className="mt-6 text-2xl font-semibold tracking-tight text-foreground">Open {SITE_NAME} on a larger screen</h2>
           <p className="mt-3 text-sm leading-6 text-muted-foreground">
             The editor needs room for code, preview and console side by side. Use a laptop or desktop
             (at least 1024 px wide) to continue.
           </p>
           <a
-            href="https://github.com/sayanChaterjee/browser-editor"
+            href={REPO_URL}
             target="_blank"
             rel="noreferrer"
             className="mt-8 inline-flex items-center gap-1.5 text-sm text-link hover:underline"

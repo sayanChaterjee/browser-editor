@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { AlertCircle, CheckCircle2 } from "lucide-react";
 import { LogoMark } from "@/components/ui/logo";
+import { SITE_NAME } from "@/lib/site";
 import { cn } from "@/lib/utils";
 import { Spinner } from "@/components/ui/spinner";
 
@@ -21,7 +22,7 @@ export function AuthCard({
     <div className="relative flex min-h-screen items-center justify-center px-4">
       <div className="bg-grid pointer-events-none absolute inset-0 [mask-image:radial-gradient(ellipse_at_center,black_20%,transparent_65%)]" />
       <div className="relative w-full max-w-[380px]">
-        <Link href="/" className="mb-8 flex justify-center text-foreground" aria-label="CEditor home">
+        <Link href="/" className="mb-8 flex justify-center text-foreground" aria-label={`${SITE_NAME} home`}>
           <LogoMark className="size-9" />
         </Link>
         <div className="rounded-xl border border-border bg-card p-8 shadow-2xl shadow-black">

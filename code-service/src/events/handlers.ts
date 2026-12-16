@@ -11,7 +11,7 @@ export const STARTER_PROJECT_NAME = 'Welcome';
 
 const STARTER_PROJECT = {
   html: `<main>
-  <h1>Welcome to CEditor</h1>
+  <h1>Welcome to FrameRush</h1>
   <p>Edit the HTML, CSS and JavaScript panels; the preview updates as you type.</p>
   <button id="greet">Say hello</button>
   <p id="output"></p>
