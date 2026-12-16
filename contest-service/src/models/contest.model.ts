@@ -2,6 +2,8 @@ import mongoose, { Schema, Document } from 'mongoose';
 
 export interface IContest extends Document {
     title: string;
+    // Plain text written by the admin; visible before the start
+    rules?: string;
     startTime: Date;
     endTime: Date;
     imageUrl?: string;
@@ -15,6 +17,7 @@ export interface IContest extends Document {
 
 const ContestSchema: Schema = new Schema({
     title: { type: String, required: true },
+    rules: { type: String, default: '' },
     startTime: { type: Date, required: true },
     endTime: { type: Date, required: true },
     imageUrl: { type: String, required: false },

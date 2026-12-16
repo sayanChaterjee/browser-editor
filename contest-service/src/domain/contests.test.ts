@@ -25,6 +25,7 @@ after(async () => {
 
 const T0 = new Date(Date.UTC(2026, 5, 1, 10, 0, 0));
 const minutes = (n: number) => new Date(T0.getTime() + n * 60_000);
+const person = (id: string) => ({ id, name: `Name of ${id}`, email: `${id}@example.com` });
 const noEvents = async () => {};
 
 // Starts at T0, runs 60 minutes
@@ -52,7 +53,7 @@ test('the list shows published contests by phase, never drafts or the question',
   await scheduled({ title: 'Soon', startTime: minutes(30), endTime: minutes(90) });
   await scheduled({ title: 'Draft', status: 'pending' });
   await scheduled({ title: 'Old', startTime: minutes(-180), endTime: minutes(-120) });
-  await join(String(live._id), 'amy', minutes(1));
+  await join(String(live._id), person('amy'), minutes(1));
 
   const list = await listForUser('amy', minutes(5));
   assert.deepEqual(list.live.map((c) => [c.title, c.joined]), [['Landing page sprint', true]]);
@@ -65,29 +66,34 @@ test('the list shows published contests by phase, never drafts or the question',
 });
 
 test('the room: join before the start, count who is waiting, no question until it starts', { skip }, async () => {
-  const contest = await scheduled();
+  const contest = await scheduled({ rules: 'No frameworks.\nOne page.' });
   const id = String(contest._id);
 
   const before = await room(id, 'amy', minutes(-10));
   assert.equal(before.contest.phase, 'upcoming');
+  assert.equal(before.contest.rules, 'No frameworks.\nOne page.', 'rules can be read before joining');
   assert.equal(before.me, null);
   assert.equal(before.participants, 0);
 
-  await join(id, 'amy', minutes(-10));
-  const joined = await join(id, 'bob', minutes(-5));
-  await join(id, 'bob', minutes(-4)); // again: nothing changes
+  await join(id, person('amy'), minutes(-10));
+  const joined = await join(id, person('bob'), minutes(-5));
+  await join(id, person('bob'), minutes(-4)); // again: nothing changes
   assert.equal(joined.participants, 2);
   assert.equal(joined.me!.joinedAt, minutes(-5).toISOString());
 
   await rejectsWith(403, question(id, 'amy', minutes(-1)));
   await rejectsWith(403, question(id, 'cat', minutes(1)));
   assert.deepEqual(await question(id, 'amy', minutes(1)), {
-    imageUrl: 'https://example.com/target.png', html: '<h1>Target</h1>', css: 'h1 { color: red }', js: '',
+    imageUrl: 'https://example.com/target.png', html: '', css: '', js: '',
+  }, 'with an image, the target\'s code stays on the server');
+  await Contest.updateOne({ _id: id }, { imageUrl: '' });
+  assert.deepEqual(await question(id, 'amy', minutes(1)), {
+    imageUrl: '', html: '<h1>Target</h1>', css: 'h1 { color: red }', js: '',
   });
 
   // Late joiners are welcome until the end; after it, no
-  await join(id, 'cat', minutes(30));
-  await rejectsWith(409, join(id, 'dan', minutes(61)));
+  await join(id, person('cat'), minutes(30));
+  await rejectsWith(409, join(id, person('dan'), minutes(61)));
   // Drafts don't exist for users
   const draft = await scheduled({ status: 'pending' });
   await rejectsWith(404, room(String(draft._id), 'amy', minutes(1)));
@@ -99,7 +105,7 @@ test('each participant gets one contest project: the first link wins', { skip },
   const first = new mongoose.Types.ObjectId().toString();
   const second = new mongoose.Types.ObjectId().toString();
 
-  await join(id, 'amy', minutes(-1));
+  await join(id, person('amy'), minutes(-1));
   await rejectsWith(409, setProject(id, 'amy', first, minutes(-1)));
   assert.deepEqual(await setProject(id, 'amy', first, minutes(1)), { projectId: first });
   assert.deepEqual(await setProject(id, 'amy', second, minutes(2)), { projectId: first }, 'a second tab gets the same one');
@@ -110,7 +116,7 @@ test('contest submissions: only participants, only in the window (plus grace), r
   const contest = await scheduled();
   const id = String(contest._id);
   const projectId = new mongoose.Types.ObjectId().toString();
-  await join(id, 'amy', minutes(-1));
+  await join(id, person('amy'), minutes(-1));
 
   await rejectsWith(409, createSubmission({ userId: 'amy', projectId, contestId: id }, noEvents, minutes(-1)));
   await rejectsWith(403, createSubmission({ userId: 'zed', projectId, contestId: id }, noEvents, minutes(5)));

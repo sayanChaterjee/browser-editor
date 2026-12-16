@@ -1,19 +1,24 @@
 import { useState, useEffect } from 'react';
-import { Contest, fetchAllContests, createContest, updateContest, updateContestStatus, deleteContest } from '@/lib/adminApi';
+import { Contest, User, fetchAllContests, createContest, updateContest, updateContestStatus, deleteContest } from '@/lib/adminApi';
+import ContestEntries from '@/components/admin/ContestEntries';
 import PreviewPanel from '@/components/admin/PreviewPanel';
-import { EyeOff, ImageIcon, Pencil, Send, Square, Trash2, Trophy } from 'lucide-react';
+import { EyeOff, ImageIcon, Pencil, Send, Square, Trash2, Trophy, Users } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input, Label } from '@/components/ui/input';
 import { Spinner } from '@/components/ui/spinner';
+import { cn } from '@/lib/utils';
 
-export default function ContestManager() {
+export default function ContestManager({ users }: { users: User[] }) {
   const [contests, setContests] = useState<Contest[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  // The contest whose entries are open
+  const [entriesOf, setEntriesOf] = useState<Contest | null>(null);
 
   // Form state
   const [title, setTitle] = useState('');
+  const [rules, setRules] = useState('');
   const [startTime, setStartTime] = useState('');
   const [endTime, setEndTime] = useState('');
   const [imageUrl, setImageUrl] = useState('');
@@ -52,28 +57,22 @@ export default function ContestManager() {
       if (!imageUrl && !html && !css && !js) {
          throw new Error("Provide either an image URL or code for the question");
       }
+      const contest = {
+        title,
+        rules,
+        startTime: new Date(startTime).toISOString(),
+        endTime: new Date(endTime).toISOString(),
+        imageUrl,
+        html,
+        css,
+        js,
+      };
       if (editMode && editContestId) {
-        await updateContest(editContestId, {
-          title,
-          startTime: new Date(startTime).toISOString(),
-          endTime: new Date(endTime).toISOString(),
-          imageUrl: imageUrl || undefined,
-          html: html || undefined,
-          css: css || undefined,
-          js: js || undefined
-        });
+        await updateContest(editContestId, contest);
         setEditMode(false);
         setEditContestId(null);
       } else {
-        await createContest({
-          title,
-          startTime: new Date(startTime).toISOString(),
-          endTime: new Date(endTime).toISOString(),
-          imageUrl: imageUrl || undefined,
-          html: html || undefined,
-          css: css || undefined,
-          js: js || undefined
-        });
+        await createContest(contest);
       }
       resetForm();
       await loadContests();
@@ -86,6 +85,7 @@ export default function ContestManager() {
 
   const resetForm = () => {
     setTitle('');
+    setRules('');
     setStartTime('');
     setEndTime('');
     setImageUrl('');
@@ -100,6 +100,7 @@ export default function ContestManager() {
     setEditMode(true);
     setEditContestId(contest._id);
     setTitle(contest.title);
+    setRules(contest.rules || '');
     
     // Format date for datetime-local input
     const start = new Date(contest.startTime);
@@ -130,7 +131,7 @@ export default function ContestManager() {
   };
 
   const handleDelete = async (id: string) => {
-    if (!window.confirm('Are you sure you want to delete this contest? This action cannot be undone.')) return;
+    if (!window.confirm('Are you sure you want to delete this contest? Its entry list and export go with it, and this cannot be undone.')) return;
     try {
       setError(null);
       await deleteContest(id);
@@ -148,8 +149,10 @@ export default function ContestManager() {
     );
   }
 
+  if (entriesOf) return <ContestEntries contest={entriesOf} users={users} onBack={() => setEntriesOf(null)} />;
+
   const textarea =
-    'h-32 w-full rounded-md border border-input bg-background px-3 py-2 font-mono text-xs text-foreground placeholder:text-subtle-foreground transition-colors hover:border-border-strong focus:border-ring focus:outline-none focus:ring-2 focus:ring-ring/30';
+    'w-full rounded-md border border-input bg-background px-3 py-2 text-foreground placeholder:text-subtle-foreground transition-colors hover:border-border-strong focus:border-ring focus:outline-none focus:ring-2 focus:ring-ring/30';
 
   return (
     <div className="flex w-full flex-1 flex-col overflow-y-auto">
@@ -185,17 +188,37 @@ export default function ContestManager() {
                   <Input id="contest-end" type="datetime-local" className="mt-1.5" value={endTime} onChange={(e) => setEndTime(e.target.value)} />
                 </div>
                 <div className="col-span-2">
+                  <Label htmlFor="contest-rules">Rules (optional)</Label>
+                  <textarea
+                    id="contest-rules"
+                    aria-describedby="contest-rules-hint"
+                    maxLength={5000}
+                    className={cn(textarea, 'mt-1.5 h-28 text-sm')}
+                    value={rules}
+                    onChange={(e) => setRules(e.target.value)}
+                    placeholder={'Build the page in one file.\nNo CSS frameworks.'}
+                  />
+                  <p id="contest-rules-hint" className="mt-1 text-[12px] text-subtle-foreground">
+                    Plain text. Students can read it before the start, so don&apos;t describe the target here.
+                  </p>
+                </div>
+                <div className="col-span-2">
                   <Label htmlFor="contest-image">Target image URL (optional)</Label>
                   <Input id="contest-image" type="url" className="mt-1.5" value={imageUrl} onChange={(e) => setImageUrl(e.target.value)} placeholder="https://..." />
                 </div>
               </div>
 
               <div>
-                <p className="text-[13px] font-medium text-muted-foreground">Or target code</p>
+                <p className="text-[13px] font-medium text-muted-foreground">Target code</p>
+                <p className="mt-1 text-[12px] text-subtle-foreground">
+                  {imageUrl
+                    ? 'Students get only the image. The code stays private and is used to flag entries that match it.'
+                    : 'Without an image, students\' browsers receive this code to show the target, so they could read it.'}
+                </p>
                 <div className="mt-1.5 grid grid-cols-3 gap-2">
-                  <textarea aria-label="Target HTML" value={html} onChange={(e) => setHtml(e.target.value)} className={textarea} placeholder="<div>...</div>" />
-                  <textarea aria-label="Target CSS" value={css} onChange={(e) => setCss(e.target.value)} className={textarea} placeholder="div { ... }" />
-                  <textarea aria-label="Target JavaScript" value={js} onChange={(e) => setJs(e.target.value)} className={textarea} placeholder="console.log(...)" />
+                  <textarea aria-label="Target HTML" value={html} onChange={(e) => setHtml(e.target.value)} className={cn(textarea, 'h-32 font-mono text-xs')} placeholder="<div>...</div>" />
+                  <textarea aria-label="Target CSS" value={css} onChange={(e) => setCss(e.target.value)} className={cn(textarea, 'h-32 font-mono text-xs')} placeholder="div { ... }" />
+                  <textarea aria-label="Target JavaScript" value={js} onChange={(e) => setJs(e.target.value)} className={cn(textarea, 'h-32 font-mono text-xs')} placeholder="console.log(...)" />
                 </div>
               </div>
 
@@ -217,11 +240,12 @@ export default function ContestManager() {
               Target preview
             </div>
             <div className="flex-1">
-              {(html || css || js) ? (
-                <PreviewPanel html={html} css={css} js={js} projectName="Live preview" />
-              ) : imageUrl ? (
+              {/* As students see it: the image if there is one */}
+              {imageUrl ? (
                 // eslint-disable-next-line @next/next/no-img-element -- arbitrary admin-entered URL; next/image needs known hosts
                 <img src={imageUrl} alt="Target" className="h-full w-full object-contain" />
+              ) : (html || css || js) ? (
+                <PreviewPanel html={html} css={css} js={js} projectName="Live preview" />
               ) : (
                 <div className="flex h-full w-full flex-col items-center justify-center text-center">
                   <ImageIcon className="size-5 text-subtle-foreground" />
@@ -279,6 +303,9 @@ export default function ContestManager() {
                         <Square /> End now
                       </Button>
                     )}
+                    <Button size="sm" variant="ghost" aria-label={`Entries of ${c.title}`} onClick={() => setEntriesOf(c)}>
+                      <Users /> Entries
+                    </Button>
                     <Button size="icon" variant="ghost" aria-label={`Edit ${c.title}`} title="Edit" onClick={() => handleEditClick(c)}>
                       <Pencil />
                     </Button>

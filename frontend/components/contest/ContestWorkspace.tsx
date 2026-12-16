@@ -1,9 +1,11 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Eye, FileQuestion, Send, ShieldAlert, Timer, Trophy } from "lucide-react";
+import { Eye, FileQuestion, ScrollText, Send, ShieldAlert, Timer, Trophy } from "lucide-react";
 import Workbench, { type Code } from "../editor/Workbench";
 import QuestionPanel from "../editor/QuestionPanel";
+import PanelHeader from "../editor/PanelHeader";
+import RulesText from "./RulesText";
 import SecurityWarningModal from "../editor/SecurityWarningModal";
 import ConfirmModal from "../ui/ConfirmModal";
 import { Button } from "../ui/button";
@@ -29,6 +31,7 @@ export interface ContestInfo {
   _id: string;
   title: string;
   endTime: string;
+  rules?: string;
 }
 
 export type FinishReason = "submitted" | "time" | "strikes" | "failed";
@@ -123,7 +126,8 @@ export default function ContestWorkspace({ contest, projectId: linkedProject, cl
   const [projectName, setProjectName] = useState("");
   const [code, setCode] = useState<Code>({ html: "", css: "", js: "" });
   const [question, setQuestion] = useState<Question | null>(null);
-  const [showQuestion, setShowQuestion] = useState(false);
+  // What the side shows instead of the student's own preview
+  const [panel, setPanel] = useState<"question" | "rules" | null>(null);
   const [showWarningModal, setShowWarningModal] = useState(false);
   const [showSubmitConfirm, setShowSubmitConfirm] = useState(false);
   const [started, setStarted] = useState(false);
@@ -356,16 +360,32 @@ export default function ContestWorkspace({ contest, projectId: linkedProject, cl
         contest={{ onInsert: (chars, kind) => (kind === "pasted" ? activity.recordPasted(chars) : activity.recordTyped(chars)) }}
         toolbar={
           <div className="flex h-11 items-center gap-2 border-b border-border px-3">
-            <Button size="sm" variant="ghost" onClick={() => setShowQuestion((v) => !v)}>
-              {showQuestion ? <><Eye /> Preview</> : <><FileQuestion /> Question</>}
+            <Button size="sm" variant="ghost" onClick={() => setPanel((p) => (p === "question" ? null : "question"))}>
+              {panel === "question" ? <><Eye /> Preview</> : <><FileQuestion /> Question</>}
             </Button>
+            {contest.rules && (
+              <Button size="sm" variant="ghost" onClick={() => setPanel((p) => (p === "rules" ? null : "rules"))}>
+                {panel === "rules" ? <><Eye /> Preview</> : <><ScrollText /> Rules</>}
+              </Button>
+            )}
             <Button size="sm" variant="primary" className="ml-auto" onClick={askToSubmit} disabled={submitting}>
               {submitting ? <Spinner className="size-4 border-primary-foreground/30 border-t-primary-foreground" /> : <Send />}
               {submitting ? "Submitting…" : "Submit"}
             </Button>
           </div>
         }
-        sidePanel={showQuestion && question ? <QuestionPanel {...question} /> : undefined}
+        sidePanel={
+          panel === "question" && question ? (
+            <QuestionPanel {...question} />
+          ) : panel === "rules" && contest.rules ? (
+            <div className="flex h-full w-full min-w-[320px] flex-1 flex-col overflow-hidden border-l border-border bg-background">
+              <PanelHeader title="Rules" />
+              <div className="flex-1 overflow-auto p-4">
+                <RulesText rules={contest.rules} />
+              </div>
+            </div>
+          ) : undefined
+        }
       />
     </div>
   );

@@ -15,7 +15,7 @@ export interface ISignals {
   unexplainedChars: number;
   // Closest other submission in the same contest
   similarity: { score: number; submissionId: string; userId: string } | null;
-  // Similarity to the contest's target code (which the browser receives to show the target)
+  // Similarity to the contest's target code (which the browser receives if there is no image)
   targetSimilarity: number;
 }
 
