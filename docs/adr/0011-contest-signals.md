@@ -32,6 +32,11 @@ evidence next to the code, not an automatic verdict.
 - **Evidence stays with admins.** The contestant's submit response leaves out signals, flags
   and the sketch, so they don't learn which signals they tripped.
 
+- **Strikes are enforced by the server.** The 4th strike ends the attempt: the editor has a minute
+  to submit, and after that the entry is the code saved by then, whatever the browser sends.
+- **Time taken is measured by the server,** from opening the contest to submitting, so it can't be
+  shortened to skip the heartbeat check.
+
 ## Alternatives
 - **Proctoring (webcam, screen recording):** the strongest signal, and far beyond this project.
 - **Keystroke recording / replay:** better evidence than counts, but heavy to store and much
@@ -42,6 +47,8 @@ evidence next to the code, not an automatic verdict.
 ## Consequences
 - Blocking the reports, scripting the editor, copying another entry and lifting the target
   code each leave a mark that holds up after the browser is closed.
+- A browser that never reports its strikes isn't stopped by the limit; blocking the reports
+  altogether shows up as missing heartbeats.
 - It can still be beaten: a careful cheater can send fake heartbeats that match fake typing.
   That takes deliberate work, and the similarity checks don't depend on the browser at all.
 - One small request every 15 s per contestant; one sketch comparison per other entry at

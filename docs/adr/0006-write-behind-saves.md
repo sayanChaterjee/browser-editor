@@ -4,7 +4,9 @@
 
 ## Context
 The editor autosaves every few seconds. During a contest, every participant saves at once;
-writing each save to MongoDB (Atlas free tier) caused multi-second p99 latencies (v0).
+writing each save to MongoDB would put the database on the path of every one of them. (Saves
+were already buffered in v0; what made v0 slow was a MongoDB read on every save, a gateway memory
+leak and a session check per request. See `loadtest/results/v0.md`.)
 
 ## Decision
 A save writes the HTML/CSS/JS to a Redis hash (`project:buffer:<id>`) and marks the project
@@ -14,11 +16,13 @@ dirty mark atomically and only if the buffer still holds the version it wrote, s
 landing mid-flush is written on the next cycle (this race was found and fixed in Session 6).
 
 ## Alternatives
-- **Write every save to MongoDB:** simple and durable, but what v0 measured as too slow.
+- **Write every save to MongoDB:** simple and durable, but the whole contest's saves hit the database at once.
 - **Debounce in the browser only:** reduces writes but not the contest-wide burst.
 
 ## Consequences
-- MongoDB writes during the contest soak dropped from 2,916 to 101 operations (v0 → v1).
+- A buffered save needs about one MongoDB write per ten saves (v0: 295 updates for 2,914 saves).
+  Resolving the project's id from Redis instead of MongoDB then cut queries during the contest
+  soak from 2,916 to 101 (v0 → v1).
 - While Redis is down, saves write through to MongoDB and reads skip the cache (added in
   Session 6 after the failure test showed a Redis outage hanging code-service). Projects carry
   `contentUpdatedAt`, so when Redis returns its older buffers are never flushed over newer

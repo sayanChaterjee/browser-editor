@@ -21,8 +21,14 @@ whenever they liked; the timer ran to the end time. Nothing marked who was takin
   wins, so a second tab or a retry gets the same project.
 - **Submissions name their contest** and must arrive while it is live, or within two minutes
   of the end (the editor auto-submits at time-up), from a participant.
-- `/contest/active` and submissions without a contest keep working for the single-page editor
-  until the frontend moves to the contest pages.
+- **One entry per participant, for their linked project.** The first submission counts; sending it
+  again returns the stored one, so the editor retries safely when the server is busy.
+- **Nobody is left without an entry.** Reloading or closing the page saves the code without
+  submitting it, and the participant can come back through the room. Two minutes after the end (or
+  a minute after the last strike) contest-service submits the last saved code of everyone who
+  hasn't (`domain/finalize.ts`); such entries are marked `auto`. The code is saved with the
+  heartbeats, about once a minute and when the page closes, so up to a minute can be missing.
+- `/contest/active` returns the live contest's schedule only, never the question.
 
 ## Alternatives
 - **Admin presses Start:** everyone starts together, but the contest then depends on someone
