@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { saveLocalProject } from "../lib/indexedDB";
 
 interface PersistenceProps {
@@ -24,6 +24,9 @@ export function useEditorPersistence(props: PersistenceProps) {
     useEffect(() => {
         latest.current = props;
     });
+
+    // The last save to the server failed; the next one is at most 10 s away
+    const [syncFailed, setSyncFailed] = useState(false);
 
     const saveToIDB = async () => {
         const { isLoading, projectId, userId, projectName, html, css, js } = latest.current;
@@ -49,7 +52,7 @@ export function useEditorPersistence(props: PersistenceProps) {
         if (isLoading || !projectId || !projectName) return;
 
         try {
-            await fetch(
+            const res = await fetch(
                 `/api/v1/code/save`,
                 {
                     method: "POST",
@@ -60,8 +63,11 @@ export function useEditorPersistence(props: PersistenceProps) {
                     body: JSON.stringify({ name: projectName, html, css, js, timeLeft }),
                 }
             );
+            if (!res.ok) throw new Error(`Server answered ${res.status}`);
+            setSyncFailed(false);
         } catch (error) {
             console.error("Auto-sync failed", error);
+            setSyncFailed(true);
         }
     };
 
@@ -86,5 +92,5 @@ export function useEditorPersistence(props: PersistenceProps) {
         return () => clearInterval(interval);
     }, [contestStarted, isLoading, projectId]);
 
-    return { saveToIDB, syncToBackend };
+    return { saveToIDB, syncToBackend, syncFailed };
 }

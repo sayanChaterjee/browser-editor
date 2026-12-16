@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Eye, FileQuestion, ScrollText, Send, ShieldAlert, Timer, Trophy } from "lucide-react";
 import Workbench, { type Code } from "../editor/Workbench";
+import SaveFailed from "../editor/SaveFailed";
 import QuestionPanel from "../editor/QuestionPanel";
 import PanelHeader from "../editor/PanelHeader";
 import RulesText from "./RulesText";
@@ -163,7 +164,7 @@ export default function ContestWorkspace({ contest, projectId: linkedProject, cl
   });
 
   // Local copy every 2 s and a full save to the server every 10 s
-  useEditorPersistence({
+  const { syncFailed } = useEditorPersistence({
     ...code, timeLeft, projectName, projectId, userId, contestStarted: started, isLoading: loading,
   });
 
@@ -330,6 +331,7 @@ export default function ContestWorkspace({ contest, projectId: linkedProject, cl
           </span>
         </div>
         <div className="flex items-center gap-2">
+          <span role="status" className="text-[13px]">{syncFailed && <SaveFailed />}</span>
           <span
             className={cn(
               "flex items-center gap-1.5 rounded-md border px-2.5 py-1 font-mono text-[13px] tabular-nums",
