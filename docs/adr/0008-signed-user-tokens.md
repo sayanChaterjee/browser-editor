@@ -27,7 +27,9 @@ gateway and ignored by the services.
   to start when its private key doesn't match the public key the services use.
 - Signing and verifying use Node's built-in `crypto`, so no JWT library is needed.
 
-The internal secret stays as a second check (and still protects routes without a user).
+The internal secret stays as a second check, and protects routes without a user. That includes
+identity-service's `/api/auth` (added later): called directly on its public URL, it would skip the
+gateway's sign-in limits, and a sign-out there would leave the gateway's cached session valid.
 
 ## Alternatives
 - **mTLS / a service mesh:** authenticates the calling service, not the user, and needs

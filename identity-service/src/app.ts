@@ -20,7 +20,6 @@ import { connectDB, disconnectDB } from './db/db';
 import { producer } from './config/kafka';
 import { metrics } from './config/metrics';
 import { getAuth } from './lib/auth';
-import { trustGatewayClientIp } from './lib/rateLimit';
 import { toNodeHandler } from 'better-auth/node';
 import { syncOwnerRoles } from './lib/roles';
 
@@ -38,8 +37,13 @@ app.use(correlationMiddleware);
 app.use(reqLogger);
 app.use(express.json());
 
+// This service has a public URL (Render's free tier), but everything except the health checks and
+// metrics is reached through the gateway: it applies the sign-in limits and clears its session
+// cache on sign-out, and only it knows the secret
+const requireGateway = internalSecurity(config.INTERNAL_GATEWAY_SECRET, logger);
+
 // Mount better-auth handler at /api/auth (will be initialized after DB connection)
-app.use('/api/auth', corsMiddleware, trustGatewayClientIp, (req, res) => {
+app.use('/api/auth', requireGateway, corsMiddleware, (req, res) => {
   try {
     const auth = getAuth();
     const handler = toNodeHandler(auth);
@@ -50,8 +54,8 @@ app.use('/api/auth', corsMiddleware, trustGatewayClientIp, (req, res) => {
   }
 });
 
-// User profiles and admin moderation, reached only through the gateway (/api/v1/user/*)
-app.use('/users', internalSecurity(config.INTERNAL_GATEWAY_SECRET, logger), userRouter);
+// User profiles and admin moderation (the gateway's /api/v1/user/*)
+app.use('/users', requireGateway, userRouter);
 
 // Health checks and metrics
 app.use('/', indexRouter);

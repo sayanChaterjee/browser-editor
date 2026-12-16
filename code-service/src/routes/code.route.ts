@@ -155,7 +155,11 @@ codeRouter.get('/:projectId', verifyToken, async (req: Request, res: Response): 
 import { conflictLock } from '../middlewares/lock.middleware';
 
 // POST /save - Create or update a project (Write-Behind Pattern)
-codeRouter.post('/save', verifyToken, conflictLock, async (req: Request, res: Response): Promise<any> => {
+// The project being saved, by its name. Not a string: left to the route's validation
+const namedProject = async (req: Request) =>
+  typeof req.body?.name === 'string' && req.body.name ? findProjectId(req.userId!, req.body.name) : undefined;
+
+codeRouter.post('/save', verifyToken, conflictLock(namedProject), async (req: Request, res: Response): Promise<any> => {
   try {
     const { name, html, css, js, timeLeft } = projectSchema.parse(req.body);
     const userId = req.userId!;
@@ -164,8 +168,9 @@ codeRouter.post('/save', verifyToken, conflictLock, async (req: Request, res: Re
       return res.status(400).json({ message: 'Project name is required' });
     }
 
-    // 1. Identify or Create Project ID (Redis first, MongoDB only on a miss)
-    let projectId = await findProjectId(userId, name);
+    // 1. Identify or Create Project ID (Redis first, MongoDB only on a miss). Unknown to the lock
+    // means new, or created by the save it waited for: look again
+    let projectId: string | undefined = res.locals.projectId ?? await findProjectId(userId, name);
 
     // 2. Write-Behind Cache Update: Store fragments in a Redis Hash
     const fragments = {
@@ -233,7 +238,7 @@ codeRouter.post('/save', verifyToken, conflictLock, async (req: Request, res: Re
 import jsonpatch from 'fast-json-patch';
 
 // PATCH /sync/:projectId - Incremental Sync (Delta Pattern)
-codeRouter.patch('/sync/:projectId', verifyToken, conflictLock, async (req: Request, res: Response): Promise<any> => {
+codeRouter.patch('/sync/:projectId', verifyToken, conflictLock((req) => String(req.params.projectId)), async (req: Request, res: Response): Promise<any> => {
   try {
     const { projectId } = req.params;
     const { patches, html, css, js } = syncSchema.parse(req.body ?? {});

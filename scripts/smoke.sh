@@ -9,6 +9,8 @@ set -euo pipefail
 
 GATEWAY="${1:-http://localhost:3000}"
 ORIGIN="${2:-http://localhost:3005}"
+# identity-service's own URL, to check that it refuses callers other than the gateway (skipped if unset)
+IDENTITY_URL="${SMOKE_IDENTITY_URL:-}"
 ADMIN_EMAIL="${SMOKE_ADMIN_EMAIL:-you@example.com}"
 JAR="$(mktemp)"
 OLD_JAR="$(mktemp)"
@@ -69,6 +71,11 @@ request "sign up" POST /api/auth/sign-up/email \
   "{\"email\":\"$EMAIL\",\"password\":\"$PASSWORD\",\"name\":\"Smoke Test\"}"
 
 request "session" GET /api/auth/get-session
+if [[ -n "$IDENTITY_URL" ]]; then
+  STATUS="$(curl -s -o /dev/null -w '%{http_code}' -b "$JAR" "$IDENTITY_URL/api/auth/get-session")"
+  [[ "$STATUS" == 403 ]] || fail "identity-service refuses direct calls ($STATUS)" ""
+  pass "identity-service refuses direct calls ($STATUS)"
+fi
 [[ "$(jq -r '.user.email' <<<"$BODY")" == "$EMAIL" ]] || fail "session user matches" "$BODY"
 USER_ID="$(jq -r '.user.id' <<<"$BODY")"
 

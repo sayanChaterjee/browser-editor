@@ -15,6 +15,10 @@ their latest edit. A flusher writes dirty projects to MongoDB every minute. It c
 dirty mark atomically and only if the buffer still holds the version it wrote, so a save
 landing mid-flush is written on the next cycle (this race was found and fixed in Session 6).
 
+Saves to one project run one at a time (a Redis lock per user and project, shared by `/save` and
+`/sync`): a sync writes back the whole code after changing part of it, so a save in between would be
+lost. A save that meets another waits up to a second for it, then gets a 409.
+
 ## Alternatives
 - **Write every save to MongoDB:** simple and durable, but the whole contest's saves hit the database at once.
 - **Debounce in the browser only:** reduces writes but not the contest-wide burst.

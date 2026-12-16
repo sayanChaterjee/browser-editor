@@ -66,9 +66,10 @@ async function fromIdentity(req: Request, res?: Response): Promise<ValidatedSess
             timeout: 3000,
         });
     } catch (err: any) {
-        // Only a clear "no" means signed out. Anything else (429, 5xx) says nothing about the
-        // session, and a 401 would sign the user out
-        if (err.response && [401, 403].includes(err.response.status)) return null;
+        // Only a clear "no" means signed out. Anything else says nothing about the session, and a
+        // 401 would sign the user out: 429, 5xx, and 403, which is identity-service refusing this
+        // gateway (INTERNAL_GATEWAY_SECRET differs), not the user
+        if (err.response?.status === 401) return null;
         throw new IdentityUnavailableError(err.message);
     }
 
