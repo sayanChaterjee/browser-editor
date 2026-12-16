@@ -1,9 +1,10 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ArrowRight, Laptop } from "lucide-react";
-import { REPO_URL, SITE_NAME } from "@/lib/site";
+import { SITE_NAME } from "@/lib/site";
 
 // Pages that need a large screen; the rest (landing, sign-in, projects, the contests list)
 // work on any size. "/contests/" is a contest room, not the list.
@@ -37,14 +38,9 @@ export default function DeviceRestriction({ children }: { children: React.ReactN
             The editor needs room for code, preview and console side by side. Use a laptop or desktop
             (at least 1024 px wide) to continue.
           </p>
-          <a
-            href={REPO_URL}
-            target="_blank"
-            rel="noreferrer"
-            className="mt-8 inline-flex items-center gap-1.5 text-sm text-link hover:underline"
-          >
-            View the project on GitHub <ArrowRight className="size-4" />
-          </a>
+          <Link href="/" className="mt-8 inline-flex items-center gap-1.5 text-sm text-link hover:underline">
+            Back to the home page <ArrowRight className="size-4" aria-hidden />
+          </Link>
         </div>
       </div>
     );

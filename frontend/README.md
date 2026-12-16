@@ -17,7 +17,8 @@ Dark only, monochrome with hairline borders, set in Play, with Geist Mono for co
   actions, amber for warnings, green for success.
 - **Primitives** live in `components/ui`: `Button` (primary, secondary, ghost, danger), `Input`/`Label`,
   `Badge`, `Spinner`, `Modal`, `ConfirmModal`, toasts and the `Logo`. Icons are `lucide-react`.
-- **The product's name** and its links are set in `lib/site.ts`.
+- **The home page** adds two accent lights (`--brand`, `--brand-2`); the app itself stays monochrome.
+- **The product's name** is set in `lib/site.ts`.
 - **Code** uses a matching Monaco theme (`ceditor`, defined in `components/editor/CodeEditor.tsx`).
 
 ## How it talks to the backend

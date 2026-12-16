@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
-import { ArrowRight, Pause, Play } from "lucide-react";
+import { ArrowRight, ChevronLeft, ChevronRight, Pause, Play } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -115,82 +115,92 @@ export default function HeroDemo({ href, action }: { href: string; action: strin
     setPosition({ file: index, chars: LENGTHS[index] });
   };
 
+  // Left and right step through the files, unless the keys are meant for something else
+  const stepRef = useRef<(by: number) => void>(() => {});
+  useEffect(() => {
+    stepRef.current = (by) => open((file + by + FILES.length) % FILES.length);
+  });
+  useEffect(() => {
+    if (!visible) return;
+    const onKey = (e: KeyboardEvent) => {
+      const here = e.target === document.body || rootRef.current?.contains(e.target as Node);
+      if (here && !e.altKey && !e.ctrlKey && !e.metaKey && (e.key === "ArrowLeft" || e.key === "ArrowRight")) stepRef.current(e.key === "ArrowLeft" ? -1 : 1);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [visible]);
+
   const { lines, complete, cursorLine } = typed(file, chars);
   // What the finished lines so far do to the page
   const html = file === 0 ? complete : FILES[0].lines.length;
   const css = file === 0 ? 0 : file === 1 ? complete : FILES[1].lines.length;
   const joined = file === 2 && done;
 
-  return (
-    <div ref={rootRef} className="overflow-hidden rounded-2xl border border-border-strong bg-card text-left shadow-2xl shadow-black">
-      <div className="flex h-12 items-center gap-1 border-b border-border px-2 sm:px-3" role="group" aria-label="Files in the demo">
-        {FILES.map(({ name }, index) => (
-          <button
-            key={name}
-            type="button"
-            aria-pressed={file === index}
-            onClick={() => open(index)}
-            className={cn(
-              "h-8 rounded-md px-2.5 font-mono text-xs transition-colors",
-              file === index ? "bg-secondary text-foreground" : "text-muted-foreground hover:text-foreground",
-            )}
-          >
-            {name}
-          </button>
-        ))}
-        <button
-          type="button"
-          onClick={() => setChoice(!playing)}
-          aria-label={playing ? "Pause the demo" : "Play the demo"}
-          className="ml-auto flex size-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
-        >
-          {playing ? <Pause className="size-3.5" /> : <Play className="size-3.5" />}
-        </button>
-      </div>
+  const round = "flex size-9 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-accent hover:text-foreground";
 
+  return (
+    <div ref={rootRef} className="rounded-[28px] border border-border-strong bg-background/90 p-2 text-left shadow-2xl shadow-black backdrop-blur">
       <p className="sr-only">
         A demo of the editor: a small event card is written in HTML, styled with CSS and given a working button with JavaScript,
         while the preview beside the code updates.
       </p>
-      <div aria-hidden className="grid sm:grid-cols-2">
+      <div aria-hidden className="grid overflow-hidden rounded-[20px] bg-muted sm:grid-cols-2">
         {/* As tall as the longest file, so nothing below moves while it types */}
-        <pre className="h-[204px] overflow-hidden border-b border-border p-4 font-mono text-[12px] leading-6 text-muted-foreground sm:h-[232px] sm:border-b-0 sm:border-r sm:p-6 sm:text-[13px]">
-          {lines.map((line, index) => (
-            <div key={index} className="h-6">
-              {line.map(([text, colour], i) => (
-                <span key={i} className={colour && COLOURS[colour]}>{text}</span>
-              ))}
-              {index === cursorLine && playing && <span className="ml-px inline-block h-4 w-px translate-y-0.5 bg-foreground" />}
-            </div>
-          ))}
-        </pre>
-        <div className="flex h-[204px] items-center justify-center bg-white p-6 text-black sm:h-[232px]">
-          <div
-            className="w-56 transition-all duration-300 motion-reduce:transition-none"
-            style={{
-              padding: css >= 2 ? 24 : 0,
-              borderRadius: css >= 3 ? 16 : 0,
-              background: css >= 4 ? "#4338ca" : "transparent",
-              color: css >= 5 ? "white" : "black",
-            }}
-          >
-            <p className={cn("text-xl font-bold", html < 2 && "invisible")}>Space Week</p>
-            <p className={cn("mt-1 text-sm", html < 3 && "invisible")}>Two days left to join.</p>
-            <span
-              className={cn("mt-3 inline-block border border-neutral-500 bg-neutral-100 px-3 py-1 text-[13px] text-black transition-all duration-300 motion-reduce:transition-none", html < 4 && "invisible")}
-              style={{ borderRadius: css >= 7 ? 99 : 3 }}
+        <div className="p-5 sm:p-6">
+          <p className="flex items-center gap-2 text-[13px] text-muted-foreground">
+            <span className="size-1.5 rounded-full bg-brand" /> {FILES[file].name}
+          </p>
+          <pre className="mt-4 h-[168px] overflow-hidden font-mono text-[12px] leading-6 text-muted-foreground sm:text-[13px]">
+            {lines.map((line, index) => (
+              <div key={index} className="h-6">
+                {line.map(([text, colour], i) => (
+                  <span key={i} className={colour && COLOURS[colour]}>{text}</span>
+                ))}
+                {index === cursorLine && playing && <span className="ml-px inline-block h-4 w-px translate-y-0.5 bg-foreground" />}
+              </div>
+            ))}
+          </pre>
+        </div>
+        <div className="p-2 pt-0 sm:pl-0 sm:pt-2">
+          <div className="flex h-[210px] items-center justify-center rounded-[14px] bg-white p-6 text-black sm:h-full">
+            <div
+              className="w-56 transition-all duration-300 motion-reduce:transition-none"
+              style={{
+                padding: css >= 2 ? 24 : 0,
+                borderRadius: css >= 3 ? 16 : 0,
+                background: css >= 4 ? "#4338ca" : "transparent",
+                color: css >= 5 ? "white" : "black",
+              }}
             >
-              {joined ? "You're in" : "Join"}
-            </span>
+              <p className={cn("text-xl font-bold", html < 2 && "invisible")}>Space Week</p>
+              <p className={cn("mt-1 text-sm", html < 3 && "invisible")}>Two days left to join.</p>
+              <span
+                className={cn("mt-3 inline-block border border-neutral-500 bg-neutral-100 px-3 py-1 text-[13px] text-black transition-all duration-300 motion-reduce:transition-none", html < 4 && "invisible")}
+                style={{ borderRadius: css >= 7 ? 99 : 3 }}
+              >
+                {joined ? "You're in" : "Join"}
+              </span>
+            </div>
           </div>
         </div>
       </div>
 
-      <div className="flex items-center justify-between gap-3 border-t border-border p-3 sm:px-4">
-        <span className="flex items-center gap-2 text-[13px] text-muted-foreground">
-          <span className="size-1.5 rounded-full bg-success" aria-hidden /> Saves as you type
-        </span>
-        <Link href={href} className={buttonVariants({ variant: "primary", size: "md" })}>
+      <div className="flex items-center gap-1 px-2 pb-1 pt-3 sm:px-3" role="group" aria-label="Demo">
+        <button type="button" aria-label="Previous file" onClick={() => open((file + FILES.length - 1) % FILES.length)} className={cn(round, "max-[400px]:hidden")}><ChevronLeft className="size-4" /></button>
+        {FILES.map(({ name }, index) => (
+          <button key={name} type="button" aria-label={`Show ${name}`} aria-pressed={file === index} onClick={() => open(index)} className="group flex h-9 min-w-6 shrink-0 items-center justify-center px-1">
+            <span className={cn("h-1.5 rounded-full transition-all motion-reduce:transition-none", file === index ? "w-7 bg-foreground" : "w-1.5 bg-subtle-foreground group-hover:bg-foreground")} />
+          </button>
+        ))}
+        <button type="button" aria-label="Next file" onClick={() => open((file + 1) % FILES.length)} className={cn(round, "max-[400px]:hidden")}><ChevronRight className="size-4" /></button>
+        <button type="button" onClick={() => setChoice(!playing)} aria-label={playing ? "Pause the demo" : "Play the demo"} className={round}>
+          {playing ? <Pause className="size-3.5" /> : <Play className="size-3.5" />}
+        </button>
+        <p className="mx-auto hidden items-center gap-1.5 text-[13px] text-muted-foreground sm:flex">
+          <kbd className="rounded-md border border-border-strong bg-card px-2 py-0.5 font-sans">←</kbd>
+          <kbd className="rounded-md border border-border-strong bg-card px-2 py-0.5 font-sans">→</kbd> to switch files
+        </p>
+        <Link href={href} className={cn(buttonVariants({ variant: "primary", size: "md" }), "ml-auto rounded-full px-5 sm:ml-0")}>
           {action} <ArrowRight aria-hidden />
         </Link>
       </div>
