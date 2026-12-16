@@ -8,7 +8,7 @@ admin console. Deployed on Vercel. The backend (gateway and services) is describ
 
 ## Design system
 
-Dark only, monochrome with hairline borders, set in Geist Sans and Geist Mono.
+Dark only, monochrome with hairline borders, set in Play, with Geist Mono for code.
 
 - **Tokens** are defined once in `app/globals.css` (`--background`, `--card`, `--border`,
   `--muted-foreground`, ...). Components use the semantic Tailwind classes generated from them

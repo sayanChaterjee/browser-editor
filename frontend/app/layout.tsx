@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
 import { connection } from "next/server";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Geist_Mono, Play } from "next/font/google";
 import "./globals.css";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
+// Play has these two weights only: font-medium shows as 400, font-semibold as 700
+const play = Play({
+  variable: "--font-play",
+  weight: ["400", "700"],
   subsets: ["latin"],
 });
 
@@ -40,7 +42,7 @@ export default async function RootLayout({
   return (
     <html lang="en" className="dark" suppressHydrationWarning={true}>
       <body
-        className={`${geistSans.variable} ${geistMono.variable} antialiased`}
+        className={`${play.variable} ${geistMono.variable} antialiased`}
       >
         <GlobalSecurity />
         <BackendBusy />
