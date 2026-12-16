@@ -11,6 +11,7 @@ import {
   type Submission,
   type User,
 } from '@/lib/adminApi';
+import GradingSetup from '@/components/admin/GradingSetup';
 import ContestReplay from '@/components/admin/ContestReplay';
 import PreviewPanel from '@/components/admin/PreviewPanel';
 import SubmissionSignals, { FLAG_LABELS } from '@/components/admin/SubmissionSignals';
@@ -18,14 +19,10 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Spinner } from '@/components/ui/spinner';
+import { duration } from '@/lib/gradingApi';
 import { cn } from '@/lib/utils';
 
 const messageOf = (err: unknown, fallback: string) => (err instanceof Error && err.message) || fallback;
-
-function duration(seconds: number) {
-  const [h, m, s] = [Math.floor(seconds / 3600), Math.floor((seconds % 3600) / 60), seconds % 60];
-  return h ? `${h}h ${m}m ${s}s` : m ? `${m}m ${s}s` : `${s}s`;
-}
 
 const FILTERS = {
   all: { label: 'Everyone', test: () => true },
@@ -39,6 +36,8 @@ type Filter = keyof typeof FILTERS;
 
 const SORTS = {
   name: (e) => (e.name ?? e.userId).toLowerCase(),
+  score: (e) => e.score,
+  rank: (e) => e.rank,
   timeTaken: (e) => e.timeTaken,
   strikes: (e) => e.strikes,
   flags: (e) => e.flags.length,
@@ -48,6 +47,8 @@ type SortKey = keyof typeof SORTS;
 
 const COLUMNS: { key: SortKey; label: string }[] = [
   { key: 'name', label: 'Student' },
+  { key: 'rank', label: 'Rank' },
+  { key: 'score', label: 'Score' },
   { key: 'timeTaken', label: 'Time taken' },
   { key: 'strikes', label: 'Strikes' },
   { key: 'flags', label: 'Flags' },
@@ -75,6 +76,7 @@ export default function ContestEntries({ contest, users, onBack }: { contest: Co
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState<Filter>('all');
   const [sort, setSort] = useState<{ key: SortKey; down: boolean }>({ key: 'name', down: false });
+  const [tab, setTab] = useState<'entries' | 'grading'>('entries');
   const [opened, setOpened] = useState<ContestEntry | null>(null);
 
   const load = useCallback(
@@ -151,6 +153,12 @@ export default function ContestEntries({ contest, users, onBack }: { contest: Co
             {rows ? `${entries.length} joined · ${submitted} ${submitted === 1 ? 'entry' : 'entries'}` : 'Entries'}
           </p>
         </div>
+        {(['entries', 'grading'] as const).map((key) => (
+          <Button key={key} size="sm" variant={tab === key ? 'secondary' : 'ghost'} aria-pressed={tab === key} className="capitalize" onClick={() => setTab(key)}>
+            {key}
+          </Button>
+        ))}
+        <span className="h-5 border-l border-border" aria-hidden />
         <Button size="sm" variant="ghost" onClick={refresh} disabled={refreshing}>
           {refreshing ? <Spinner /> : <RefreshCw />} Refresh
         </Button>
@@ -165,6 +173,9 @@ export default function ContestEntries({ contest, users, onBack }: { contest: Co
         </div>
       )}
 
+      {tab === 'grading' ? (
+        <GradingSetup contestId={contest._id} users={users} onChanged={load} />
+      ) : (<>
       <div className="flex flex-wrap items-center gap-2 px-6 py-4">
         <Input aria-label="Search students" className="w-64" placeholder="Search name or email" value={search} onChange={(e) => setSearch(e.target.value)} />
         {(Object.keys(FILTERS) as Filter[]).map((key) => (
@@ -217,6 +228,8 @@ export default function ContestEntries({ contest, users, onBack }: { contest: Co
                     <div className="truncate font-medium text-foreground">{e.name ?? `User ${e.userId.slice(-6)}`}</div>
                     <div className="truncate font-mono text-[11px] text-muted-foreground">{e.email}</div>
                   </td>
+                  <td className="py-2.5 pr-4 tabular-nums text-foreground">{e.rank ?? '—'}</td>
+                  <td className="py-2.5 pr-4 tabular-nums text-foreground">{e.score ?? '—'}</td>
                   <td className="py-2.5 pr-4 tabular-nums text-foreground">{e.timeTaken === null ? '—' : duration(e.timeTaken)}</td>
                   <td className={cn('py-2.5 pr-4 tabular-nums', e.strikes >= 3 ? 'text-destructive' : e.strikes ? 'text-warning' : 'text-muted-foreground')}>
                     {e.strikes} / 4
@@ -245,6 +258,7 @@ export default function ContestEntries({ contest, users, onBack }: { contest: Co
           </table>
         )}
       </div>
+      </>)}
     </div>
   );
 }

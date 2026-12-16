@@ -5,6 +5,7 @@ import Contest from '../models/contest.model';
 import { z } from 'zod';
 import logger from '../config/logger';
 import { ContestError, join, listForUser, liveContest, question, room, setProject, summary } from '../domain/contests';
+import { gradingOf, judgingEntry, judgingOf, publishResults, resultsFor, saveScore, setGrading } from '../domain/grading';
 import { entriesCsv, entriesOf, entryOf } from '../domain/entries';
 
 const contestRouter = Router();
@@ -99,15 +100,64 @@ contestRouter.get('/:id/entries', requireAdmin, forContest((id) => entriesOf(id)
 
 // GET /contest/:id/entries.csv - The same list as a spreadsheet, with names and emails (Admin)
 contestRouter.get('/:id/entries.csv', requireAdmin, forContest(async (id, req) => {
-    const { entries } = await entriesOf(id);
+    const { entries, rubric } = await entriesOf(id);
     logger.info(`Entries of contest ${id} exported by ${req.userContext!.id}`);
-    return { id, csv: entriesCsv(entries) };
+    return { id, csv: entriesCsv(entries, rubric) };
 }, (res, { id, csv }) => {
     res.type('text/csv').attachment(`contest-${id}-entries.csv`).send(csv);
 }));
 
 // GET /contest/:id/entries/:submissionId - One entry with its code and review evidence (Admin)
 contestRouter.get('/:id/entries/:submissionId', requireAdmin, forContest((id, req) => entryOf(id, String(req.params.submissionId))));
+
+// A body that must match `schema`; its first problem becomes the 400's message
+const parseBody = <T extends z.ZodTypeAny>(schema: T, req: Request): z.infer<T> => {
+    const parsed = schema.safeParse(req.body);
+    if (!parsed.success) throw new ContestError(400, parsed.error.errors[0].message);
+    return parsed.data;
+};
+
+const gradingSchema = z.object({
+    rubric: z.array(z.object({
+        title: z.string().trim().min(1, 'Every criterion needs a name').max(100),
+        maxPoints: z.number().int('Points must be whole numbers').min(1, 'Points must be at least 1').max(100, 'Points can be at most 100'),
+    })).max(20, 'A rubric can have at most 20 criteria'),
+    judges: z.array(z.object({ userId: z.string().min(1).max(100), name: z.string().trim().min(1).max(200) })).max(50, 'A contest can have at most 50 judges')
+        .refine((judges) => new Set(judges.map((j) => j.userId)).size === judges.length, 'A judge is listed twice'),
+    judgesPerEntry: z.number().int().min(1).max(2),
+});
+const scoreSchema = z.object({
+    points: z.array(z.number().min(0, 'Points can\'t be negative').multipleOf(0.5, 'Points go in steps of 0.5')).max(20),
+    comment: z.string().trim().max(2000, 'Comments can be at most 2000 characters').default(''),
+});
+const resultsSchema = z.object({ published: z.boolean() });
+
+// GET /contest/:id/grading - Rubric, judges and progress (Admin)
+contestRouter.get('/:id/grading', requireAdmin, forContest((id) => gradingOf(id)));
+
+// PUT /contest/:id/grading - Set the rubric (until scoring starts) and judges (Admin)
+contestRouter.put('/:id/grading', requireAdmin, forContest((id, req) => setGrading(id, parseBody(gradingSchema, req))));
+
+// PUT /contest/:id/results - Publish the results, or take them back (Admin)
+contestRouter.put('/:id/results', requireAdmin, forContest(async (id, req) => {
+    const { published } = parseBody(resultsSchema, req);
+    const grading = await publishResults(id, published);
+    logger.info(`Results of contest ${id} ${published ? 'published' : 'unpublished'} by ${req.userContext!.id}`);
+    return grading;
+}));
+
+// GET /contest/:id/results - Leaderboard and the user's own marks, once published (participants)
+contestRouter.get('/:id/results', forContest((id, req) => resultsFor(id, req.userContext!)));
+
+// GET /contest/:id/judging - The grading screen's data (the contest's judges, and admins)
+contestRouter.get('/:id/judging', forContest((id, req) => judgingOf(id, req.userContext!)));
+
+// GET /contest/:id/judging/:submissionId - One entry's code (the contest's judges, and admins)
+contestRouter.get('/:id/judging/:submissionId', forContest((id, req) => judgingEntry(id, String(req.params.submissionId), req.userContext!)));
+
+// PUT /contest/:id/judging/:submissionId - Save the judge's marks for an entry
+contestRouter.put('/:id/judging/:submissionId', forContest((id, req) =>
+    saveScore(id, String(req.params.submissionId), req.userContext!, parseBody(scoreSchema, req))));
 
 // POST /contest - Create a new contest (Admin)
 contestRouter.post('/', requireAdmin, async (req: Request, res: Response): Promise<any> => {

@@ -33,8 +33,11 @@ export function summary(contest: IContest, now = new Date()) {
     startTime: contest.startTime.toISOString(),
     endTime: contest.endTime.toISOString(),
     phase: phaseOf(contest, now),
+    resultsPublished: !!contest.resultsPublishedAt,
   };
 }
+
+export const isJudge = (contest: IContest, userId: string) => contest.judges.some((j) => j.userId === userId);
 
 export class ContestError extends Error {
   constructor(readonly status: number, message: string) {
@@ -56,7 +59,7 @@ export async function listForUser(userId: string, now = new Date()) {
 
   const rows = contests.map((contest) => {
     const me = byContest.get(String(contest._id));
-    return { ...summary(contest, now), joined: !!me, submitted: !!me?.submittedAt };
+    return { ...summary(contest, now), joined: !!me, submitted: !!me?.submittedAt, judging: isJudge(contest, userId) };
   });
   const ofPhase = (phase: Phase) => rows.filter((row) => row.phase === phase);
   return {
@@ -64,6 +67,8 @@ export async function listForUser(userId: string, now = new Date()) {
     // Soonest first
     upcoming: ofPhase('upcoming').reverse(),
     past: ofPhase('ended').slice(0, 20),
+    // Contests to grade, however old
+    judging: rows.filter((row) => row.judging),
   };
 }
 
@@ -80,6 +85,7 @@ export async function room(contestId: string, userId: string, now = new Date()) 
     // Lets the browser correct its countdown for a wrong local clock
     serverTime: now.toISOString(),
     participants,
+    judging: isJudge(contest, userId),
     me: me
       ? {
         joinedAt: me.joinedAt.toISOString(),
@@ -102,6 +108,7 @@ export interface Person {
 export async function join(contestId: string, { id: userId, name, email }: Person, now = new Date()) {
   const contest = await published(contestId);
   if (phaseOf(contest, now) === 'ended') throw new ContestError(409, 'This contest has ended');
+  if (isJudge(contest, userId)) throw new ContestError(409, 'You are a judge in this contest, so you can\'t take part');
   await Participant.updateOne(
     { contestId, userId },
     { $set: { name, email }, $setOnInsert: { joinedAt: now, projectId: null, submittedAt: null } },
@@ -124,6 +131,10 @@ export async function question(contestId: string, userId: string, now = new Date
   const contest = await published(contestId);
   if (phaseOf(contest, now) === 'upcoming') throw new ContestError(403, 'The contest has not started yet');
   await participant(contestId, userId);
+  return targetOf(contest);
+}
+
+export function targetOf(contest: IContest) {
   if (contest.imageUrl) return { imageUrl: contest.imageUrl, html: '', css: '', js: '' };
   return { imageUrl: '', html: contest.html ?? '', css: contest.css ?? '', js: contest.js ?? '' };
 }
@@ -135,6 +146,7 @@ export async function question(contestId: string, userId: string, now = new Date
 export async function setProject(contestId: string, userId: string, projectId: string, now = new Date()) {
   const contest = await published(contestId);
   if (phaseOf(contest, now) !== 'live') throw new ContestError(409, 'The contest is not live');
+  if (isJudge(contest, userId)) throw new ContestError(409, 'You are a judge in this contest, so you can\'t take part');
   await participant(contestId, userId);
   const linked = await Participant.findOneAndUpdate(
     { contestId, userId, projectId: null },

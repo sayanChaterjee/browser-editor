@@ -36,7 +36,7 @@ flowchart LR
 | **api-gateway** | Routing, auth check, rate limits, circuit breakers | (Redis only) | | |
 | **identity-service** | Sign-up/sign-in (Better Auth, email + Google), sessions, profiles, bans | `ceditor_auth` | `user.registered.v1`, `user.banned.v1`, `user.unbanned.v1` | |
 | **code-service** | Projects, saves (Redis write-behind), previews, starter projects | `ceditor_code` | | `user.registered.v1`, `strike.recorded.v1` |
-| **contest-service** | Contests, submissions, anti-cheat strikes, disqualification | `ceditor_contest` | `strike.recorded.v1`, `submission.created.v1` | `user.banned.v1`, `user.unbanned.v1` |
+| **contest-service** | Contests, submissions, anti-cheat strikes, disqualification, grading and results | `ceditor_contest` | `strike.recorded.v1`, `submission.created.v1` | `user.banned.v1`, `user.unbanned.v1` |
 
 Shared code lives in an npm-workspaces monorepo: `packages/common` (config validation,
 logging with correlation IDs, Redis/Kafka clients with background retry, health checks,
@@ -70,7 +70,7 @@ correlation ID across services.
 | `user.registered.v1` | Account created | code-service creates a "Welcome" starter project |
 | `user.banned.v1` / `user.unbanned.v1` | Admin bans/unbans | contest-service disqualifies / reinstates the user's submissions |
 | `strike.recorded.v1` | Anti-cheat strike | code-service mirrors the count on the project |
-| `submission.created.v1` | Contest submission | (no consumer yet; for a future grader) |
+| `submission.created.v1` | Contest submission | (no consumer yet) |
 
 ## Design decisions
 
@@ -91,6 +91,7 @@ One-page records in [docs/adr](docs/adr), each with the alternatives and trade-o
 13. [Roles in the signed user token](docs/adr/0013-roles-in-the-user-token.md)
 14. [Transactional outbox](docs/adr/0014-transactional-outbox.md)
 15. [Contest replay for admins](docs/adr/0015-contest-replay.md)
+16. [Manual grading and published results](docs/adr/0016-manual-grading.md)
 
 ## Results
 
@@ -150,13 +151,13 @@ REDIS_TEST_URL=redis://localhost:6379/15 MONGO_TEST_URL=mongodb://localhost:2701
 scripts/smoke.sh
 ```
 
-- **Automated tests (136):** the shared packages and contracts. Gateway: client-IP trust, the
+- **Automated tests (142):** the shared packages and contracts. Gateway: client-IP trust, the
   session cache, revocation and fallbacks, routing, rate limits and the circuit breaker. code-service: the save path, including the
   mid-flush race and Redis outages, and event idempotency. contest-service: strikes,
-  submissions (one per participant, and those the server submits itself), disqualification, and the
-  admins' entry list and its CSV export. They run against real Redis and MongoDB, which CI provides.
-- **Smoke test (52 checks):** sign-up, the starter project event, saving and reading, sign-out,
-  a contest (strike → submit → entry list and CSV), and ban → disqualification → unban.
+  submissions (one per participant, and those the server submits itself), disqualification, the
+  admins' entry list and its CSV export, grading, ranking and published results. They run against real Redis and MongoDB, which CI provides.
+- **Smoke test (61 checks):** sign-up, the starter project event, saving and reading, sign-out,
+  a contest (strike → submit → entry list and CSV → score → results), and ban → disqualification → unban.
 - **CI** (GitHub Actions) runs all of the above on every PR, plus the frontend build.
 
 ## Observability
@@ -228,7 +229,7 @@ is in the shared group in `render.yaml`, and the gateway won't start if the two 
 - **Contests haven't been load-tested on the real hosting.** The k6 runs above predate rooms,
   heartbeats and submissions. If a browser never submits, the server submits the last saved code,
   which can be up to a minute old. See ADR 0012.
-- **Two roles only** (user, admin). Admins are promoted in the app; the owners in
+- **Two roles only** (user, admin); judges are chosen per contest (ADR 0016). Admins are promoted in the app; the owners in
   identity-service's `ADMIN_EMAILS` are always admins. See ADR 0013.
 
 ## Repository layout

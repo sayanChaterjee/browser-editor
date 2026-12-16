@@ -188,6 +188,10 @@ export interface ContestEntry {
     flags: SubmissionFlag[];
     auto: boolean;
     disqualified: boolean;
+    // The judges' average; the rank once the entry has all the scores it needs
+    scoreCount: number;
+    score: number | null;
+    rank: number | null;
 }
 
 export async function fetchContestEntries(contestId: string): Promise<ContestEntry[]> {

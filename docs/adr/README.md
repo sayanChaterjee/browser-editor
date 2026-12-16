@@ -20,3 +20,4 @@ alternatives and what it costs. Each is the state of thinking when it was made.
 | [0013](0013-roles-in-the-user-token.md) | Roles stored by identity-service and carried as a claim in the gateway-signed user token |
 | [0014](0014-transactional-outbox.md) | Events saved in the same transaction as their change, sent by a relay |
 | [0015](0015-contest-replay.md) | Heartbeats carry code size and minute snapshots; admins replay how a submission came about |
+| [0016](0016-manual-grading.md) | Per-contest judges score by a rubric; ranks are computed on read and hidden until published |

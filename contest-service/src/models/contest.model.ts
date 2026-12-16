@@ -1,5 +1,16 @@
 import mongoose, { Schema, Document } from 'mongoose';
 
+/** One line of the rubric judges mark entries by. */
+export interface ICriterion {
+    title: string;
+    maxPoints: number;
+}
+
+export interface IJudge {
+    userId: string;
+    name: string;
+}
+
 export interface IContest extends Document {
     title: string;
     // Plain text written by the admin; visible before the start
@@ -11,6 +22,15 @@ export interface IContest extends Document {
     css?: string;
     js?: string;
     status: 'pending' | 'active' | 'ended';
+    // Grading (domain/grading)
+    rubric: ICriterion[];
+    judges: IJudge[];
+    // Marks an entry needs from different judges before it counts as graded
+    judgesPerEntry: number;
+    // Saves so far: above 0 the rubric is locked
+    scoresSaved: number;
+    // Set while participants can see the results
+    resultsPublishedAt: Date | null;
     createdAt: Date;
     updatedAt: Date;
 }
@@ -25,6 +45,11 @@ const ContestSchema: Schema = new Schema({
     css: { type: String, required: false },
     js: { type: String, required: false },
     status: { type: String, enum: ['pending', 'active', 'ended'], default: 'pending' },
+    rubric: { type: [{ _id: false, title: { type: String, required: true }, maxPoints: { type: Number, required: true } }], default: [] },
+    judges: { type: [{ _id: false, userId: { type: String, required: true }, name: { type: String, required: true } }], default: [] },
+    judgesPerEntry: { type: Number, default: 1 },
+    scoresSaved: { type: Number, default: 0 },
+    resultsPublishedAt: { type: Date, default: null },
 }, { timestamps: true });
 
 export default mongoose.model<IContest>('Contest', ContestSchema);
