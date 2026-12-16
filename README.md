@@ -151,12 +151,13 @@ REDIS_TEST_URL=redis://localhost:6379/15 MONGO_TEST_URL=mongodb://localhost:2701
 scripts/smoke.sh
 ```
 
-- **Automated tests (145):** the shared packages and contracts. Gateway: client-IP trust, the
+- **Automated tests (151):** the shared packages and contracts. Gateway: client-IP trust, the
   session cache, revocation and fallbacks, routing, rate limits and the circuit breaker. code-service: the save path, including the
   mid-flush race and Redis outages, and event idempotency. contest-service: strikes,
   submissions (one per participant, and those the server submits itself), disqualification, the
-  admins' entry list and its CSV export, grading, ranking and published results. They run against real Redis and MongoDB, which CI provides.
-- **Smoke test (62 checks):** sign-up, identity-service refusing direct calls, the starter project event, saving and reading, sign-out,
+  admins' entry list and its CSV export, grading, ranking, published results
+  and deletion. They run against real Redis and MongoDB, which CI provides.
+- **Smoke test (64 checks):** sign-up, identity-service refusing direct calls, the starter project event, saving and reading, sign-out,
   a contest (strike → submit → entry list and CSV → score → results), and ban → disqualification → unban.
 - **CI** (GitHub Actions) runs all of the above on every PR, plus the frontend build.
 
@@ -238,7 +239,7 @@ is in the shared group in `render.yaml`, and the gateway won't start if the two 
 api-gateway/        routing, session check, rate limits, circuit breakers
 identity-service/   Better Auth, profiles, bans; migration scripts in src/scripts
 code-service/       projects, write-behind saves, flusher, event handlers
-contest-service/    contests, submissions, strikes; migration script in src/scripts
+contest-service/    contests, submissions, strikes; migration and cleanup scripts in src/scripts
 packages/common     shared infrastructure (see above)
 packages/contracts  event schemas and topics
 frontend/           Next.js app (Vercel); see frontend/README.md

@@ -1,7 +1,7 @@
 import mongoose from 'mongoose';
 import type { PublishContestEvent } from '../events/publisher';
 import Attempt from '../models/attempt.model';
-import type { IContest } from '../models/contest.model';
+import Contest, { DEFAULT_MAX_STRIKES, IContest } from '../models/contest.model';
 import Participant, { IParticipant } from '../models/participant.model';
 import Snapshot from '../models/snapshot.model';
 import Submission, { ISubmission } from '../models/submission.model';
@@ -9,23 +9,29 @@ import { assessSubmission, THRESHOLDS } from './activity';
 import { AlreadySubmittedError, checkSubmission, ContestError, markSubmitted } from './contests';
 import { fingerprint, similarity, submissionCode } from './similarity';
 
-// The strike that ends the contest for a participant (the editor's MAX_WARNINGS)
-export const MAX_STRIKES = 4;
-// After it, the editor has this long to submit; then the last code saved by then is the entry
+// After the strike that ends the contest for a participant (its maxStrikes), the editor has this long to submit; then the last code saved by then is the entry
 export const STRIKE_GRACE_MS = 60_000;
+
+/** The strike limit of the contest this project is used in. */
+async function maxStrikesFor(userId: string, projectId: string): Promise<number> {
+  const me = await Participant.findOne({ userId, projectId }, { contestId: 1 }).sort({ joinedAt: -1 }).lean();
+  const contest = me && await Contest.findById(me.contestId, { maxStrikes: 1 });
+  return contest?.maxStrikes ?? DEFAULT_MAX_STRIKES;
+}
 
 /**
  * Records an anti-cheat strike on the user's attempt and returns the new total. The strike and
  * its event are one transaction (transactional outbox): neither is saved without the other.
  */
 export async function recordStrike(userId: string, projectId: string, publish: PublishContestEvent, now = new Date()): Promise<number> {
+  const maxStrikes = await maxStrikesFor(userId, projectId);
   return mongoose.connection.transaction(async (session) => {
     const attempt = await Attempt.findOneAndUpdate(
       { userId, projectId },
       { $inc: { strikeCount: 1 } },
       { upsert: true, new: true, session },
     );
-    if (attempt.strikeCount >= MAX_STRIKES && !attempt.limitReachedAt) {
+    if (attempt.strikeCount >= maxStrikes && !attempt.limitReachedAt) {
       attempt.limitReachedAt = now;
       await attempt.save({ session });
     }

@@ -28,8 +28,8 @@ interface WorkbenchProps {
   toolbar: React.ReactNode;
   /** Shown instead of the preview when set (the contest's target) */
   sidePanel?: React.ReactNode;
-  /** Contest: block the OS clipboard and report what was typed or pasted */
-  contest?: { onInsert: (chars: number, kind: "typed" | "pasted") => void };
+  /** Contest: block the OS clipboard, report what was typed or pasted, restrict the preview */
+  contest?: { allowExternalFiles: boolean; onInsert: (chars: number, kind: "typed" | "pasted") => void };
   className?: string;
 }
 
@@ -123,7 +123,7 @@ export default function Workbench({ code, onChange, toolbar, sidePanel, contest,
         <Panel defaultSize={50} minSize={20} className="flex flex-col overflow-hidden bg-background">
           {toolbar}
           <div className="flex flex-1 flex-col overflow-hidden">
-            {sidePanel ?? <Preview html={shown.html} css={shown.css} js={shown.js} contest={!!contest} />}
+            {sidePanel ?? <Preview html={shown.html} css={shown.css} js={shown.js} contest={contest} />}
           </div>
         </Panel>
       </PanelGroup>

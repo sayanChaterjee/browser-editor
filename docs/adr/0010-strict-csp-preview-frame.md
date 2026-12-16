@@ -22,9 +22,12 @@ blocked the user's own inline `<script>` tags and `onclick` handlers.
   `allow-same-origin`). The frame asks for its document (`PREVIEW_READY`), the app sends it
   (`PREVIEW_RENDER`), and the frame writes it in. A navigated frame has its own policy instead of
   inheriting the app's: `frame-ancestors 'self'` only, so user code runs as it did before.
-- **Contest previews** (`/preview-frame.html?contest=1`) get a tighter policy: no `fetch`,
-  WebSockets, frames or forms. Libraries, styles, images and fonts still load, so this stops
-  looking things up from the preview, not every possible request.
+- **Contest entries** (`/preview-frame.html?contest=strict`) load nothing from other sites: only
+  inline code and `data:`/`blob:` images and fonts. A script from elsewhere could bring help with it,
+  and its author could change it after submitting, so every view of an entry uses this policy: the
+  editor, grading, the admin pages and the replay. A contest can allow outside files
+  (`allowExternalFiles`, off by default; `?contest=external`): libraries, styles, images and fonts then
+  load, but still no `fetch`, WebSockets, frames or forms. Blocked files show in the console panel.
 - **Gateway:** it serves only JSON and redirects, so `default-src 'none'`.
 - **Reporting:** violations go to `/api/csp-report` and show in the server log.
   `CSP_REPORT_ONLY=true` switches to report-only, a quick way back if something breaks.

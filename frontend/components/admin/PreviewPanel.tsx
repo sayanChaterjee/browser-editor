@@ -10,9 +10,11 @@ interface PreviewPanelProps {
   css: string;
   js: string;
   projectName?: string;
+  /** For a contest entry (see PreviewFrame) */
+  contest?: { allowExternalFiles?: boolean };
 }
 
-export default function PreviewPanel({ html, css, js, projectName }: PreviewPanelProps) {
+export default function PreviewPanel({ html, css, js, projectName, contest }: PreviewPanelProps) {
   const [isFullscreen, setIsFullscreen] = useState(false);
 
   const buildSrcDoc = () => {
@@ -48,6 +50,7 @@ export default function PreviewPanel({ html, css, js, projectName }: PreviewPane
           className="w-full h-full border-none block"
           html={srcDoc}
           sandbox="allow-scripts"
+          contest={contest}
           title="admin-preview"
         />
       </div>

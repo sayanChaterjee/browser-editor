@@ -50,4 +50,8 @@ whenever they liked; the timer ran to the end time. Nothing marked who was takin
   list, the CSV leaves them empty.
 - The CSV contains names users chose themselves, so cells that a spreadsheet would run as a
   formula are prefixed with an apostrophe.
+- Deleting a contest deletes its participants, entries, scores, strikes and code snapshots in one
+  transaction; the students' projects stay. A live contest can't be deleted. Data left by contests
+  deleted before this is removed by `contest-service/src/scripts/delete-orphaned-contest-data.ts`
+  (dry run by default).
 - The waiting room's count is "joined", not "online now".

@@ -1,5 +1,7 @@
 import mongoose, { Schema, Document } from 'mongoose';
 
+export const DEFAULT_MAX_STRIKES = 4;
+
 /** One line of the rubric judges mark entries by. */
 export interface ICriterion {
     title: string;
@@ -22,6 +24,10 @@ export interface IContest extends Document {
     css?: string;
     js?: string;
     status: 'pending' | 'active' | 'ended';
+    // The strike that ends the contest for a participant; fixed once it has started
+    maxStrikes: number;
+    // Whether entries may load files from other sites (CDN libraries, web fonts, images)
+    allowExternalFiles: boolean;
     // Grading (domain/grading)
     rubric: ICriterion[];
     judges: IJudge[];
@@ -45,6 +51,8 @@ const ContestSchema: Schema = new Schema({
     css: { type: String, required: false },
     js: { type: String, required: false },
     status: { type: String, enum: ['pending', 'active', 'ended'], default: 'pending' },
+    maxStrikes: { type: Number, default: DEFAULT_MAX_STRIKES },
+    allowExternalFiles: { type: Boolean, default: false },
     rubric: { type: [{ _id: false, title: { type: String, required: true }, maxPoints: { type: Number, required: true } }], default: [] },
     judges: { type: [{ _id: false, userId: { type: String, required: true }, name: { type: String, required: true } }], default: [] },
     judgesPerEntry: { type: Number, default: 1 },

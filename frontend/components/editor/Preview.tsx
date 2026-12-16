@@ -10,7 +10,7 @@ type Props = {
   html: string;
   css: string;
   js: string;
-  contest?: boolean;
+  contest?: { allowExternalFiles?: boolean };
 };
 
 export default function Preview({ html, css, js, contest }: Props) {
@@ -56,6 +56,11 @@ export default function Preview({ html, css, js, contest }: Props) {
     console.error(msg);
     return false;
   };
+
+  // A file the contest's policy refused (next.config.ts) would otherwise just be missing
+  document.addEventListener('securitypolicyviolation', function(e) {
+    console.warn('Blocked in this contest: ' + (e.blockedURI || e.effectiveDirective));
+  });
 
   function setup() {
     document.addEventListener('contextmenu', function(e) {

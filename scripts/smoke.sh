@@ -187,6 +187,7 @@ if [[ "$STATUS" == 200 && "$(jq -r '.isAdmin' <<<"$BODY")" == "true" ]]; then
   [[ "$(jq -r '.html' <<<"$BODY")" == "<h1>final</h1>" ]] || fail "the entry has its code" "$BODY"
   expect_status "admin exports the entries" 200 "$ADMIN_JAR" GET "/api/v1/contest/$CONTEST_ID/entries.csv"
   grep -q "$EMAIL,submitted," <<<"$BODY" || fail "the CSV has the entry" "$BODY"
+  expect_status "a live contest can't be deleted" 409 "$ADMIN_JAR" DELETE "/api/v1/contest/$CONTEST_ID"
   # Grading: over now (moved into the past); the admin sets a rubric, scores and publishes
   expect_status "grading waits for the end" 409 "$ADMIN_JAR" GET "/api/v1/contest/$CONTEST_ID/judging"
   expect_status "contest moved into the past" 200 "$ADMIN_JAR" PUT "/api/v1/contest/$CONTEST_ID" \
@@ -223,6 +224,8 @@ if [[ "$STATUS" == 200 && "$(jq -r '.isAdmin' <<<"$BODY")" == "true" ]]; then
   eventually "submission reinstated (event)" "$ADMIN_JAR" "/api/v1/contest/admin/submissions/$USER_ID" \
     'length > 0 and all(.disqualified == false)'
   expect_status "admin deletes contest" 200 "$ADMIN_JAR" DELETE "/api/v1/contest/$CONTEST_ID"
+  expect_status "deleted contest's entries are gone" 200 "$ADMIN_JAR" GET "/api/v1/contest/admin/submissions/$USER_ID"
+  [[ "$(jq 'length' <<<"$BODY")" == 0 ]] || fail "deleting a contest deletes its entries" "$BODY"
 else
   printf '  - ban checks skipped: %s is not an admin (add it to ADMIN_EMAILS)\n' "$ADMIN_EMAIL"
 fi

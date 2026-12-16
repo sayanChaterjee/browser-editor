@@ -18,8 +18,12 @@ interface PreviewFrameProps {
   title: string;
   /** Never add allow-same-origin: with allow-scripts it would let the user's code run as this app */
   sandbox: string;
-  /** In a contest: no requests to other servers from the page's code (policy in next.config.ts) */
-  contest?: boolean;
+  /**
+   * A contest entry: its code can't look anything up, and loads files from other sites only if
+   * the contest allows them (policies in next.config.ts). Use it wherever an entry is shown, or
+   * it could load something its author changes after submitting.
+   */
+  contest?: { allowExternalFiles?: boolean };
   className?: string;
 }
 
@@ -49,7 +53,7 @@ export default function PreviewFrame({ html, title, sandbox, contest, className 
     <iframe
       key={hash(html)}
       ref={frameRef}
-      src={contest ? `${PREVIEW_FRAME_URL}?contest=1` : PREVIEW_FRAME_URL}
+      src={contest ? `${PREVIEW_FRAME_URL}?contest=${contest.allowExternalFiles ? "external" : "strict"}` : PREVIEW_FRAME_URL}
       sandbox={sandbox}
       title={title}
       className={className}

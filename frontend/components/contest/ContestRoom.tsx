@@ -2,18 +2,19 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, CheckCircle2, ClipboardList, Clock, Gavel, Maximize, RotateCcw, ShieldAlert, Timer, Trophy, Users, XCircle } from "lucide-react";
+import { AppWindow, ArrowLeft, CheckCircle2, ClipboardList, Clock, CloudOff, Gavel, Maximize, RotateCcw, ShieldAlert, Timer, Trophy, Users, XCircle } from "lucide-react";
 import ContestWorkspace, { type FinishReason } from "./ContestWorkspace";
 import { Countdown, formatSchedule } from "./Countdown";
 import RulesText from "./RulesText";
 import ContestResults from "./ContestResults";
 import { Button, buttonVariants } from "../ui/button";
 import { Spinner } from "../ui/spinner";
+import { holdEscape } from "@/lib/keyboardLock";
 
 type Phase = "upcoming" | "live" | "ended";
 
 interface Room {
-  contest: { _id: string; title: string; startTime: string; endTime: string; phase: Phase; rules?: string; resultsPublished?: boolean };
+  contest: { _id: string; title: string; startTime: string; endTime: string; phase: Phase; rules?: string; resultsPublished?: boolean; maxStrikes: number; allowExternalFiles: boolean };
   serverTime: string;
   participants: number;
   judging?: boolean;
@@ -33,12 +34,14 @@ const KEEP_AWAKE_MS = 4 * 60_000;
 const WAKE_BEFORE_START_MS = 90_000;
 const wake = () => fetch("/api/wake", { cache: "no-store" }).catch(() => {});
 
-const RULES = [
-  { icon: Maximize, text: "The contest runs in full screen. Leaving it, switching tabs or opening developer tools is a strike." },
-  { icon: ShieldAlert, text: "4 strikes end your contest and submit what you have." },
+const rulesOf = ({ maxStrikes, allowExternalFiles }: Room["contest"]) => [
+  { icon: Maximize, text: "The contest runs in full screen. If you leave it, you have 10 seconds to return before it is a strike." },
+  { icon: AppWindow, text: "Switching to another tab or window, or opening developer tools, is a strike at once. Turn off notifications first: one that takes the focus counts too." },
+  { icon: ShieldAlert, text: maxStrikes === 1 ? "The first strike ends your contest and submits what you have." : `${maxStrikes} strikes end your contest and submit what you have.` },
   { icon: Timer, text: "The timer runs to the contest's end. At time-up your code is submitted automatically." },
   { icon: RotateCcw, text: "If the page closes or reloads, come back here to continue. That counts as a strike, but your work is kept." },
   { icon: ClipboardList, text: "Copy and paste work inside the editor only. Typing and pasting are recorded for review." },
+  ...(allowExternalFiles ? [] : [{ icon: CloudOff, text: "Files from other sites (libraries, web fonts, images) don't load. Write everything yourself; inline SVG and data: images work." }]),
 ];
 
 export default function ContestRoom({ contestId }: { contestId: string }) {
@@ -106,6 +109,7 @@ export default function ContestRoom({ contestId }: { contestId: string }) {
   const enter = async () => {
     try {
       await document.documentElement.requestFullscreen();
+      await holdEscape(); // before strikes count
       setInWorkspace(true);
     } catch {
       setError("Full screen is required for the contest. Allow it and try again.");
@@ -211,7 +215,7 @@ export default function ContestRoom({ contestId }: { contestId: string }) {
           )}
           <h2 className="text-[11px] font-medium uppercase tracking-wider text-subtle-foreground">Before you start</h2>
           <ul className="mt-3 space-y-3">
-            {RULES.map(({ icon: Icon, text }) => (
+            {rulesOf(contest).map(({ icon: Icon, text }) => (
               <li key={text} className="flex gap-3 text-sm text-muted-foreground">
                 <Icon className="mt-0.5 size-4 shrink-0 text-subtle-foreground" />
                 {text}
@@ -248,7 +252,7 @@ function Message({ icon: Icon, title, body }: { icon: React.ElementType; title: 
 const FINISH_TEXT: Record<FinishReason, string> = {
   submitted: "Your code is in. Results are reviewed by the organisers.",
   time: "Time's up: your code was submitted automatically.",
-  strikes: "Your contest ended after 4 strikes; what you had was submitted.",
+  strikes: "You reached the strike limit, so your contest ended; what you had was submitted.",
   failed: "Something went wrong.",
 };
 
