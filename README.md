@@ -1,15 +1,21 @@
-# CEditor
+# FrameRush
 
-A browser-based HTML/CSS/JS editor with timed coding contests, built as a small
-microservice system: an API gateway, three services with their own databases, Kafka events
-between them, and Redis for sessions and write-behind saves.
+A browser-based HTML/CSS/JS editor with a live preview and timed coding contests, graded by
+judges against a rubric. It is built as a small microservice system: an API gateway, three
+services with their own databases, Kafka events between them, and Redis for sessions and
+write-behind saves.
 
 **Live:** https://browser-editor-cyan.vercel.app (Render free tier: the first request after
 idle can take ~30–60 s while services wake up).
 
-| Editor | Landing | Admin |
-|---|---|---|
-| ![Editor](docs/screenshots/editor.png) | ![Landing](docs/screenshots/landing.png) | ![Admin console](docs/screenshots/admin.png) |
+| Home page | Editor |
+|---|---|
+| ![Home page: the headline above a demo of the editor](docs/screenshots/landing.png) | ![Editor: HTML on the left, the live preview on the right](docs/screenshots/editor.png) |
+| **Grading a contest** | **Contest entries (admin)** |
+| ![Grading: an entry next to the target, with the rubric beside them](docs/screenshots/grading.png) | ![Entries: each student's rank, score, time and strikes](docs/screenshots/admin.png) |
+
+The screenshots use sample data. Packages, databases and the repository keep the project's
+earlier names (`ceditor`, `browser-editor`).
 
 ## Architecture
 
