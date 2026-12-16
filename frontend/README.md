@@ -1,6 +1,6 @@
-# CEditor frontend
+# FrameRush frontend
 
-The Next.js app for CEditor: an HTML/CSS/JS editor with a live preview, timed contests and an
+The Next.js app for FrameRush: an HTML/CSS/JS editor with a live preview, timed contests and an
 admin console. Deployed on Vercel. The backend (gateway and services) is described in the
 [root README](../README.md).
 
@@ -17,6 +17,7 @@ Dark only, monochrome with hairline borders, set in Geist Sans and Geist Mono.
   actions, amber for warnings, green for success.
 - **Primitives** live in `components/ui`: `Button` (primary, secondary, ghost, danger), `Input`/`Label`,
   `Badge`, `Spinner`, `Modal`, `ConfirmModal`, toasts and the `Logo`. Icons are `lucide-react`.
+- **The product's name** and its links are set in `lib/site.ts`.
 - **Code** uses a matching Monaco theme (`ceditor`, defined in `components/editor/CodeEditor.tsx`).
 
 ## How it talks to the backend
