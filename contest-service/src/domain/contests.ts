@@ -1,4 +1,5 @@
 import type { ClientSession } from 'mongoose';
+import Attempt from '../models/attempt.model';
 import Contest, { IContest } from '../models/contest.model';
 import Participant, { IParticipant } from '../models/participant.model';
 
@@ -73,12 +74,20 @@ export async function room(contestId: string, userId: string, now = new Date()) 
     Participant.countDocuments({ contestId }),
     Participant.findOne({ contestId, userId }).lean(),
   ]);
+  const attempt = me?.projectId ? await Attempt.findOne({ userId, projectId: me.projectId }, { strikeCount: 1 }).lean() : null;
   return {
     contest: summary(contest, now),
     // Lets the browser correct its countdown for a wrong local clock
     serverTime: now.toISOString(),
     participants,
-    me: me ? { joinedAt: me.joinedAt.toISOString(), projectId: me.projectId, submittedAt: me.submittedAt?.toISOString() ?? null } : null,
+    me: me
+      ? {
+        joinedAt: me.joinedAt.toISOString(),
+        projectId: me.projectId,
+        strikeCount: attempt?.strikeCount ?? 0,
+        submittedAt: me.submittedAt?.toISOString() ?? null,
+      }
+      : null,
   };
 }
 
@@ -118,30 +127,41 @@ export async function setProject(contestId: string, userId: string, projectId: s
   await participant(contestId, userId);
   const linked = await Participant.findOneAndUpdate(
     { contestId, userId, projectId: null },
-    { $set: { projectId } },
+    { $set: { projectId, startedAt: now } },
     { new: true },
   ).lean();
   return { projectId: linked?.projectId ?? (await participant(contestId, userId)).projectId };
 }
 
 /**
- * Checks a contest submission: the user joined, and it arrives while the contest is live (or
- * within the grace period after). Returns the contest it belongs to.
+ * Checks a contest submission: the user joined, it is for their contest project, and it arrives
+ * while the contest is live (or within the grace period after).
  */
-export async function checkSubmission(contestId: string, userId: string, now = new Date()): Promise<IContest> {
+export async function checkSubmission(contestId: string, userId: string, projectId: string, now = new Date()) {
   const contest = await published(contestId);
   const late = now.getTime() > contest.endTime.getTime() + SUBMIT_GRACE_MS;
   if (contest.status === 'ended' || late) throw new ContestError(409, 'This contest has ended');
   if (now < contest.startTime) throw new ContestError(409, 'The contest has not started yet');
-  await participant(contestId, userId);
-  return contest;
+  const me = await participant(contestId, userId);
+  // Strikes and activity are kept per project: another project would come without them
+  if (me.projectId !== projectId) throw new ContestError(409, 'This is not your project for this contest');
+  return { contest, me };
 }
 
-export async function markSubmitted(contestId: string, userId: string, now = new Date(), session?: ClientSession) {
-  await Participant.updateOne({ contestId, userId, submittedAt: null }, { $set: { submittedAt: now } }, { session });
+/** Each participant has one entry: the first submission counts. */
+export class AlreadySubmittedError extends ContestError {
+  constructor() {
+    super(409, 'You have already submitted');
+  }
 }
 
-/** For the old single-page editor: the published contest that is live now, if any. */
+/** Marks the participant as submitted; of several submissions at once, only one gets through. */
+export async function markSubmitted(contestId: string, userId: string, now: Date, session: ClientSession) {
+  const marked = await Participant.updateOne({ contestId, userId, submittedAt: null }, { $set: { submittedAt: now } }, { session });
+  if (marked.modifiedCount === 0) throw new AlreadySubmittedError();
+}
+
+/** The published contest that is live now, if any. */
 export function liveContest(now = new Date()) {
   return Contest.findOne({ status: 'active', startTime: { $lte: now }, endTime: { $gt: now } }).sort({ startTime: 1 });
 }

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, CheckCircle2, ClipboardList, Clock, Maximize, ShieldAlert, Timer, Trophy, Users, XCircle } from "lucide-react";
+import { ArrowLeft, CheckCircle2, ClipboardList, Clock, Maximize, RotateCcw, ShieldAlert, Timer, Trophy, Users, XCircle } from "lucide-react";
 import ContestWorkspace, { type FinishReason } from "./ContestWorkspace";
 import { Countdown, formatSchedule } from "./Countdown";
 import { Button, buttonVariants } from "../ui/button";
@@ -14,11 +14,15 @@ interface Room {
   contest: { _id: string; title: string; startTime: string; endTime: string; phase: Phase };
   serverTime: string;
   participants: number;
-  me: { joinedAt: string; projectId: string | null; submittedAt: string | null } | null;
+  me: { joinedAt: string; projectId: string | null; strikeCount: number; submittedAt: string | null } | null;
 }
 
-// The room refreshes this often while waiting (the count, and the start)
-const POLL_MS = 5_000;
+// The room refreshes this often while waiting, for the count. The start doesn't depend on it:
+// the countdown triggers that. A random extra per browser keeps a full room from asking in step.
+const POLL_MS = 15_000;
+const POLL_SPREAD_MS = 5_000;
+// At the start, everyone asks again within this long (after it, so the server has started too)
+const START_SPREAD_MS = 2_000;
 // While people wait, the room only talks to contest-service, and on Render's free tier the
 // others fall asleep after 15 idle minutes; entering the contest needs code-service at once.
 // So the room keeps every service awake (the gateway pings each at most once a minute).
@@ -30,6 +34,7 @@ const RULES = [
   { icon: Maximize, text: "The contest runs in full screen. Leaving it, switching tabs or opening developer tools is a strike." },
   { icon: ShieldAlert, text: "4 strikes end your contest and submit what you have." },
   { icon: Timer, text: "The timer runs to the contest's end. At time-up your code is submitted automatically." },
+  { icon: RotateCcw, text: "If the page closes or reloads, come back here to continue. That counts as a strike, but your work is kept." },
   { icon: ClipboardList, text: "Copy and paste work inside the editor only. Typing and pasting are recorded for review." },
 ];
 
@@ -66,7 +71,7 @@ export default function ContestRoom({ contestId }: { contestId: string }) {
   // While waiting, keep the count and the phase fresh
   useEffect(() => {
     if (inWorkspace || finished || room?.contest.phase === "ended") return;
-    const interval = setInterval(() => load(), POLL_MS);
+    const interval = setInterval(() => load(), POLL_MS + Math.random() * POLL_SPREAD_MS);
     return () => clearInterval(interval);
   }, [load, inWorkspace, finished, room?.contest.phase]);
 
@@ -110,6 +115,7 @@ export default function ContestRoom({ contestId }: { contestId: string }) {
         contest={room.contest}
         projectId={room.me.projectId}
         clockOffsetMs={clockOffsetMs}
+        initialStrikes={room.me.strikeCount ?? 0}
         onFinished={(reason, message) => {
           setInWorkspace(false);
           setFinished({ reason, message });
@@ -143,7 +149,7 @@ export default function ContestRoom({ contestId }: { contestId: string }) {
       {finished || submitted ? (
         <Finished reason={finished?.reason ?? "submitted"} message={finished?.message} submittedAt={me?.submittedAt ?? null} />
       ) : contest.phase === "ended" ? (
-        <Message icon={Clock} title="This contest has ended" body={me ? "You joined but didn't submit." : "It's over; look out for the next one."} />
+        <Message icon={Clock} title="This contest has ended" body={me?.projectId ? "If you didn't submit, your last saved code is submitted for you within a few minutes." : me ? "You joined but didn't start." : "It's over; look out for the next one."} />
       ) : !me ? (
         <div className="mt-8 rounded-xl border border-border bg-card p-6">
           <p className="text-sm text-muted-foreground">
@@ -159,7 +165,7 @@ export default function ContestRoom({ contestId }: { contestId: string }) {
       ) : contest.phase === "upcoming" ? (
         <div className="mt-8 rounded-xl border border-border bg-card p-6 text-center">
           <p className="text-[11px] font-medium uppercase tracking-wider text-subtle-foreground">Starts in</p>
-          <Countdown to={contest.startTime} clockOffsetMs={clockOffsetMs} onDone={() => load()} className="mt-2 block text-5xl" />
+          <Countdown to={contest.startTime} clockOffsetMs={clockOffsetMs} onDone={() => setTimeout(load, 300 + Math.random() * START_SPREAD_MS)} className="mt-2 block text-5xl" />
           <div className="mt-5 flex items-center justify-center gap-2 text-sm text-muted-foreground">
             <span className="size-2 animate-pulse rounded-full bg-success" />
             You&apos;re in the room · <Users className="size-3.5" /> {participants} waiting
@@ -175,7 +181,7 @@ export default function ContestRoom({ contestId }: { contestId: string }) {
             Ends in <Countdown to={contest.endTime} clockOffsetMs={clockOffsetMs} onDone={() => load()} className="inline text-sm" />
           </p>
           <Button variant="primary" size="lg" className="mt-5" onClick={enter}>
-            <Maximize /> Enter full screen and start
+            <Maximize /> {me.projectId ? "Return to the contest" : "Enter full screen and start"}
           </Button>
         </div>
       )}

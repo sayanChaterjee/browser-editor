@@ -1,7 +1,7 @@
 import { Router, Request, Response } from 'express';
 import { isValidObjectId } from 'mongoose';
 import { z } from 'zod';
-import { createSubmission, recordStrike } from '../domain/attempts';
+import { recordStrike, submitEntry } from '../domain/attempts';
 import { recordActivity } from '../domain/activity';
 import { ContestError } from '../domain/contests';
 import { replayFor, saveSnapshot, snapshotCode } from '../domain/replay';
@@ -16,45 +16,47 @@ import { requireAdmin, requireUser } from '../middlewares/userContext.middleware
 const attemptRouter = Router();
 attemptRouter.use(requireUser);
 
+// One file of code: bounded like a project's
+const file = z.string().max(500_000);
+
 const submissionSchema = z.object({
   projectId: z.string().refine(isValidObjectId, 'projectId must be a project id'),
-  contestId: z.string().refine(isValidObjectId, 'contestId must be a contest id').optional(),
-  html: z.string().optional(),
-  css: z.string().optional(),
-  js: z.string().optional(),
-  timeLeft: z.number().optional(),
-  timeTaken: z.number().optional(),
+  contestId: z.string().refine(isValidObjectId, 'contestId must be a contest id'),
+  html: file.optional(),
+  css: file.optional(),
+  js: file.optional(),
 });
 
-// POST /submissions - Submit a snapshot of the current code
+// POST /submissions - Submit the contest entry (201). One per participant: sent again, it
+// answers 200 with the stored one, so the editor can safely retry
 attemptRouter.post('/submissions', async (req: Request, res: Response): Promise<any> => {
   const parsed = submissionSchema.safeParse(req.body);
   if (!parsed.success) {
     return res.status(400).json({ errors: parsed.error.errors });
   }
-  let submission;
+  let submission, created;
   try {
-    submission = await createSubmission({ ...parsed.data, userId: req.userContext!.id }, publishContestEvent);
+    ({ submission, created } = await submitEntry({ ...parsed.data, userId: req.userContext!.id }, publishContestEvent));
     void outboxRelay.wake(); // committed: send the event now rather than at the next tick
   } catch (error) {
     if (error instanceof ContestError) return res.status(error.status).json({ message: error.message });
     throw error;
   }
-  submissionsCreated.inc();
-  for (const flag of submission.flags) submissionFlags.inc({ flag });
-  logger.info(`Submission ${submission._id} for project ${submission.projectId}${submission.flags.length ? ` flagged: ${submission.flags.join(', ')}` : ''}`);
+  if (created) {
+    submissionsCreated.inc();
+    for (const flag of submission.flags) submissionFlags.inc({ flag });
+  }
+  logger.info(`${created ? '' : 'Repeated: '}Submission ${submission._id} for project ${submission.projectId}${submission.flags.length ? ` flagged: ${submission.flags.join(', ')}` : ''}`);
   // The review evidence is for admins: telling contestants which signals they tripped would
   // teach them what to avoid
   const receipt: Record<string, unknown> = submission.toObject();
   for (const reviewOnly of ['signals', 'flags', 'fingerprint']) delete receipt[reviewOnly];
-  res.status(201).json(receipt);
+  res.status(created ? 201 : 200).json(receipt);
 });
 
 // Bounds per heartbeat (15 s): far above what anyone types, small enough to keep totals sane
 const MAX_CHARS_PER_BEAT = 200_000;
 const count = z.number().int().min(0).max(MAX_CHARS_PER_BEAT).default(0);
-// A snapshot's files: bounded like a project (the editor sends one about once a minute)
-const file = z.string().max(500_000);
 const activitySchema = z.object({
   typedChars: count,
   pastedChars: count,
@@ -62,6 +64,7 @@ const activitySchema = z.object({
   largestPaste: count,
   startChars: z.number().int().min(0).max(5_000_000).optional(),
   codeChars: z.number().int().min(0).max(5_000_000).optional(),
+  // The code itself, about once a minute
   snapshot: z.object({ html: file, css: file, js: file }).optional(),
 });
 

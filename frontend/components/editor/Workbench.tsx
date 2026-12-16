@@ -123,7 +123,7 @@ export default function Workbench({ code, onChange, toolbar, sidePanel, contest,
         <Panel defaultSize={50} minSize={20} className="flex flex-col overflow-hidden bg-background">
           {toolbar}
           <div className="flex flex-1 flex-col overflow-hidden">
-            {sidePanel ?? <Preview html={shown.html} css={shown.css} js={shown.js} />}
+            {sidePanel ?? <Preview html={shown.html} css={shown.css} js={shown.js} contest={!!contest} />}
           </div>
         </Panel>
       </PanelGroup>

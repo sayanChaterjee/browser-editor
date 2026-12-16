@@ -35,6 +35,8 @@ export interface IAttempt {
   userId: string;
   projectId: string;
   strikeCount: number;
+  // When the last allowed strike was used up: the contest is over for this attempt
+  limitReachedAt?: Date | null;
   activity?: IActivity;
 }
 
@@ -58,6 +60,7 @@ const AttemptSchema = new Schema<IAttempt>({
   userId: { type: String, required: true },
   projectId: { type: String, required: true },
   strikeCount: { type: Number, default: 0 },
+  limitReachedAt: { type: Date, default: null },
   activity: { type: ActivitySchema, default: undefined },
 }, { timestamps: true });
 

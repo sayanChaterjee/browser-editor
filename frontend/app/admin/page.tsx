@@ -340,7 +340,7 @@ export default function AdminDashboard() {
                             {s.disqualified ? (
                               <Badge tone="danger" title="The user is banned">Disqualified</Badge>
                             ) : (
-                              <Badge>Final</Badge>
+                              <Badge title={s.auto ? 'Submitted by the server from the last saved code' : undefined}>{s.auto ? 'Auto' : 'Final'}</Badge>
                             )}
                           </span>
                         </div>

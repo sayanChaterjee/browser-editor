@@ -16,7 +16,14 @@ import { getLocalProject } from "../../lib/indexedDB";
 import { INITIAL_CSS, INITIAL_HTML, INITIAL_JS } from "../../utils/constants";
 import { cn } from "@/lib/utils";
 
+// Matches MAX_STRIKES in contest-service (domain/attempts.ts), which enforces it
 const MAX_WARNINGS = 4;
+
+// Submitting: temporary failures are retried for this long. The server accepts entries until
+// 2 minutes after the end, and returns the stored one if a retry arrives twice.
+const SUBMIT_RETRY_MS = 105_000;
+// At time-up everyone submits at once; a random wait up to this spreads them out
+const TIME_UP_SPREAD_MS = 5_000;
 
 export interface ContestInfo {
   _id: string;
@@ -32,6 +39,8 @@ interface Props {
   projectId: string | null;
   /** Server clock minus local clock, so the timer is right whatever the local clock says */
   clockOffsetMs: number;
+  /** Strikes so far (the server's count): a reload doesn't reset them */
+  initialStrikes: number;
   onFinished: (reason: FinishReason, message?: string) => void;
 }
 
@@ -59,6 +68,28 @@ const json = async (res: Response) => {
 const SETUP_ATTEMPTS = 4;
 const SETUP_RETRY_MS = 5_000;
 const temporary = (err: unknown) => !(err instanceof RequestError) || err.status === 429 || err.status >= 500;
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/** Sends the entry until it is stored, the server refuses it, or time is up for retrying. */
+async function sendEntry(entry: string, onRetry: () => void) {
+  const giveUpAt = Date.now() + SUBMIT_RETRY_MS;
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await json(await fetch("/api/v1/contest/submissions", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: entry,
+      }));
+    } catch (err) {
+      // 1, 2, 4, 8, then 10 s, each with some randomness so retries don't arrive together either
+      const wait = Math.min(10_000, 1000 * 2 ** attempt) * (0.75 + Math.random() / 2);
+      if (!temporary(err) || Date.now() + wait > giveUpAt) throw err;
+      onRetry();
+      await sleep(wait);
+    }
+  }
+}
 
 /**
  * Sets up the participant's contest project: the one already linked, or a new one linked now
@@ -84,7 +115,7 @@ async function contestProject(contest: ContestInfo, linked: string | null): Prom
 }
 
 /** The live contest: timer, question, anti-cheat, heartbeats and submit. Runs in full screen. */
-export default function ContestWorkspace({ contest, projectId: linkedProject, clockOffsetMs, onFinished }: Props) {
+export default function ContestWorkspace({ contest, projectId: linkedProject, clockOffsetMs, initialStrikes, onFinished }: Props) {
   const [loading, setLoading] = useState(true);
   const [setupAttempt, setSetupAttempt] = useState(1);
   const [userId, setUserId] = useState<string | null>(null);
@@ -96,14 +127,15 @@ export default function ContestWorkspace({ contest, projectId: linkedProject, cl
   const [showWarningModal, setShowWarningModal] = useState(false);
   const [showSubmitConfirm, setShowSubmitConfirm] = useState(false);
   const [started, setStarted] = useState(false);
-  const startedAtRef = useRef(0);
   const codeRef = useRef(code);
   useEffect(() => {
     codeRef.current = code;
   });
   const finishingRef = useRef(false);
+  const outOfStrikesRef = useRef(false);
   // Submitting: shown on the button and, for time-up or the 4th strike, over the workspace
   const [submitting, setSubmitting] = useState(false);
+  const [submitRetrying, setSubmitRetrying] = useState(false);
 
   const secondsLeft = () =>
     Math.max(0, Math.floor((new Date(contest.endTime).getTime() - (Date.now() + clockOffsetMs)) / 1000));
@@ -152,12 +184,14 @@ export default function ContestWorkspace({ contest, projectId: linkedProject, cl
       setProjectName(project.name);
       setCode(newer ? { html: local.html, css: local.css, js: local.js } : fromServer);
       setQuestion(q);
-      setStrikeCount(project.warningCount ?? 0);
+      const strikes = Math.max(initialStrikes, project.warningCount ?? 0);
+      setStrikeCount(strikes);
       setTimeLeft(secondsLeft());
-      startedAtRef.current = Date.now();
       startTimer();
       setStarted(true);
       setLoading(false);
+      // Reloaded after the last strike, before that attempt was submitted
+      if (strikes >= MAX_WARNINGS) outOfStrikesRef.current = true;
     };
 
     (async () => {
@@ -188,8 +222,6 @@ export default function ContestWorkspace({ contest, projectId: linkedProject, cl
     contestId: contest._id,
     projectId,
     ...codeRef.current,
-    timeLeft: secondsLeft(),
-    timeTaken: Math.round((Date.now() - startedAtRef.current) / 1000),
   });
 
   async function finish(reason: Exclude<FinishReason, "failed">) {
@@ -199,35 +231,34 @@ export default function ContestWorkspace({ contest, projectId: linkedProject, cl
     isQuittingRef.current = true;
     stopTimer();
     setShowWarningModal(false);
+    // As it is now: nothing typed while it is being sent counts
+    const entry = JSON.stringify(submission());
     try {
+      if (reason === "time") await sleep(Math.random() * TIME_UP_SPREAD_MS);
       // The last few seconds of typing, so the submission's numbers include them
       await activity.flush(true);
-      const res = await fetch("/api/v1/contest/submissions", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        credentials: "include",
-        body: JSON.stringify(submission()),
-      });
-      await json(res);
+      await sendEntry(entry, () => setSubmitRetrying(true));
       onFinished(reason === "submitted" ? "submitted" : reason);
     } catch (err) {
-      onFinished("failed", err instanceof Error ? err.message : "Submission failed");
+      const why = err instanceof Error ? err.message : "Submission failed";
+      onFinished("failed", `${why}. Your last saved code will be submitted for you within a few minutes of the contest's end.`);
     } finally {
       setStarted(false);
       if (document.fullscreenElement) await document.exitFullscreen().catch(() => {});
     }
   }
 
-  // Closing the window during the contest submits what is there (a beacon outlives the page)
+  useEffect(() => {
+    if (started && outOfStrikesRef.current) finish("strikes");
+  });
+
+  // Leaving the page (a refresh, or closing it) saves the code but doesn't submit it: the room
+  // lets them back in, and if they don't return the server submits what was saved
   useEffect(() => {
     if (!started) return;
     const onUnload = () => {
       if (isQuittingRef.current) return;
       activity.flushBeacon();
-      navigator.sendBeacon(
-        "/api/v1/contest/submissions",
-        new Blob([JSON.stringify(submission())], { type: "application/json" }),
-      );
     };
     window.addEventListener("beforeunload", onUnload);
     return () => window.removeEventListener("beforeunload", onUnload);
@@ -261,6 +292,9 @@ export default function ContestWorkspace({ contest, projectId: linkedProject, cl
           <div className="flex flex-col items-center gap-3">
             <Spinner className="size-5" />
             <span className="text-sm font-medium text-foreground">Submitting your code…</span>
+            {submitRetrying && (
+              <span className="text-[13px] text-muted-foreground">The server is busy. Trying again; keep this page open.</span>
+            )}
           </div>
         </div>
       )}

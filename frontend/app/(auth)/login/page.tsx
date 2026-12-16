@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { useWakeBackend } from "@/components/WakeBackend";
 import { forgetUser } from "@/lib/session";
@@ -24,6 +24,8 @@ export default function LoginPage() {
   const [formMessage, setFormMessage] = useState<{ text: string; type: "error" | "success" } | null>(null);
 
   const router = useRouter();
+  // Google sign-in failed: Better Auth sends them back here with a code (through the gateway)
+  const oauthError = useSearchParams().get("error");
   const { data: session, isPending } = useSession();
 
   useEffect(() => {
@@ -144,6 +146,9 @@ export default function LoginPage() {
         </>
       }
     >
+      {oauthError && (
+        <FormMessage message={{ type: "error", text: "Google sign-in didn't work. Please try again; if it keeps failing, your account may be blocked." }} />
+      )}
       <GoogleButton onClick={signInWithGoogle} loading={googleLoading} />
       {EMAIL_PASSWORD_AUTH && (
         <>

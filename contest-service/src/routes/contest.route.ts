@@ -4,20 +4,22 @@ import { requireAdmin, requireUser } from '../middlewares/userContext.middleware
 import Contest from '../models/contest.model';
 import { z } from 'zod';
 import logger from '../config/logger';
-import { ContestError, join, listForUser, liveContest, question, room, setProject } from '../domain/contests';
+import { ContestError, join, listForUser, liveContest, question, room, setProject, summary } from '../domain/contests';
 
 const contestRouter = Router();
 contestRouter.use(requireUser);
 
+const date = z.string().refine((value) => !Number.isNaN(Date.parse(value)), 'Must be a valid date');
+
 const createContestSchema = z.object({
     title: z.string().min(1, 'Title is required'),
-    startTime: z.string(),
-    endTime: z.string(),
+    startTime: date,
+    endTime: date,
     imageUrl: z.string().url('Must be a valid URL').optional().or(z.literal('')),
     html: z.string().optional(),
     css: z.string().optional(),
     js: z.string().optional(),
-});
+}).refine((c) => Date.parse(c.endTime) > Date.parse(c.startTime), { message: 'The end must be after the start', path: ['endTime'] });
 
 const updateStatusSchema = z.object({
     status: z.enum(['pending', 'active', 'ended']),
@@ -65,14 +67,14 @@ contestRouter.put('/:id/project', forContest(async (id, req) => {
     return setProject(id, req.userContext!.id, parsed.data.projectId);
 }));
 
-// GET /contest/active - The contest live now, question included (the single-page editor)
+// GET /contest/active - The contest live now, without the question (participants get it from /question)
 contestRouter.get('/active', async (req: Request, res: Response): Promise<any> => {
     try {
         const activeContest = await liveContest();
         if (!activeContest) {
             return res.status(404).json({ message: 'No active contest' });
         }
-        res.json(activeContest);
+        res.json(summary(activeContest));
     } catch (error) {
         logger.error('[GET /api/v1/contest/active] Error:', error);
         res.status(500).json({ message: 'Server error' });
@@ -108,7 +110,7 @@ contestRouter.post('/', requireAdmin, async (req: Request, res: Response): Promi
     } catch (error) {
         logger.error('[POST /api/v1/contest] Error:', error);
         if (error instanceof z.ZodError) {
-            return res.status(400).json({ errors: error.errors });
+            return res.status(400).json({ message: error.errors[0].message, errors: error.errors });
         }
         res.status(500).json({ message: 'Server error' });
     }
@@ -134,7 +136,7 @@ contestRouter.patch('/:id/status', requireAdmin, async (req: Request, res: Respo
     } catch (error) {
         logger.error(`[PATCH /api/v1/contest/${req.params.id}/status] Error:`, error);
         if (error instanceof z.ZodError) {
-            return res.status(400).json({ errors: error.errors });
+            return res.status(400).json({ message: error.errors[0].message, errors: error.errors });
         }
         res.status(500).json({ message: 'Server error' });
     }
@@ -168,7 +170,7 @@ contestRouter.put('/:id', requireAdmin, async (req: Request, res: Response): Pro
     } catch (error) {
         logger.error(`[PUT /api/v1/contest/${req.params.id}] Error:`, error);
         if (error instanceof z.ZodError) {
-            return res.status(400).json({ errors: error.errors });
+            return res.status(400).json({ message: error.errors[0].message, errors: error.errors });
         }
         res.status(500).json({ message: 'Server error' });
     }
