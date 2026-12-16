@@ -180,6 +180,21 @@ if [[ "$STATUS" == 200 && "$(jq -r '.isAdmin' <<<"$BODY")" == "true" ]]; then
   [[ "$(jq -r '.html' <<<"$BODY")" == "<h1>final</h1>" ]] || fail "the entry has its code" "$BODY"
   expect_status "admin exports the entries" 200 "$ADMIN_JAR" GET "/api/v1/contest/$CONTEST_ID/entries.csv"
   grep -q "$EMAIL,submitted," <<<"$BODY" || fail "the CSV has the entry" "$BODY"
+  # Grading: over now (moved into the past); the admin sets a rubric, scores and publishes
+  expect_status "grading waits for the end" 409 "$ADMIN_JAR" GET "/api/v1/contest/$CONTEST_ID/judging"
+  expect_status "contest moved into the past" 200 "$ADMIN_JAR" PUT "/api/v1/contest/$CONTEST_ID" \
+    "{\"title\":\"Smoke contest\",\"startTime\":\"$(date -u -d '-1 hour' +%Y-%m-%dT%H:%M:%SZ)\",\"endTime\":\"$(date -u -d '-10 minutes' +%Y-%m-%dT%H:%M:%SZ)\",\"html\":\"<h1>target</h1>\"}"
+  expect_status "admin sets the rubric" 200 "$ADMIN_JAR" PUT "/api/v1/contest/$CONTEST_ID/grading" \
+    '{"rubric":[{"title":"Layout","maxPoints":10}],"judges":[],"judgesPerEntry":1}'
+  expect_status "only judges see the grading screen" 403 "$JAR" GET "/api/v1/contest/$CONTEST_ID/judging"
+  expect_status "results need every entry graded" 409 "$ADMIN_JAR" PUT "/api/v1/contest/$CONTEST_ID/results" '{"published":true}'
+  expect_status "admin scores the entry" 200 "$ADMIN_JAR" PUT "/api/v1/contest/$CONTEST_ID/judging/$SUBMISSION_ID" \
+    '{"points":[8.5],"comment":"Nice"}'
+  expect_status "results are hidden until published" 404 "$JAR" GET "/api/v1/contest/$CONTEST_ID/results"
+  expect_status "admin publishes the results" 200 "$ADMIN_JAR" PUT "/api/v1/contest/$CONTEST_ID/results" '{"published":true}'
+  request "participant sees the results" GET "/api/v1/contest/$CONTEST_ID/results"
+  jq -e '.mine.rank == 1 and .mine.score == 8.5 and .mine.comments == ["Nice"] and (.leaderboard | length == 1)' <<<"$BODY" >/dev/null \
+    || fail "results have the rank, score and comment" "$BODY"
   # Roles: promoting gives admin rights at the user's next request (role in the signed token);
   # demoting takes them away again
   expect_status "user is not an admin" 403 "$JAR" GET /api/v1/user/all

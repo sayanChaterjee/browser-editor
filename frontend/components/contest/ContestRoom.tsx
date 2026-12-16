@@ -2,19 +2,21 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, CheckCircle2, ClipboardList, Clock, Maximize, RotateCcw, ShieldAlert, Timer, Trophy, Users, XCircle } from "lucide-react";
+import { ArrowLeft, CheckCircle2, ClipboardList, Clock, Gavel, Maximize, RotateCcw, ShieldAlert, Timer, Trophy, Users, XCircle } from "lucide-react";
 import ContestWorkspace, { type FinishReason } from "./ContestWorkspace";
 import { Countdown, formatSchedule } from "./Countdown";
 import RulesText from "./RulesText";
+import ContestResults from "./ContestResults";
 import { Button, buttonVariants } from "../ui/button";
 import { Spinner } from "../ui/spinner";
 
 type Phase = "upcoming" | "live" | "ended";
 
 interface Room {
-  contest: { _id: string; title: string; startTime: string; endTime: string; phase: Phase; rules?: string };
+  contest: { _id: string; title: string; startTime: string; endTime: string; phase: Phase; rules?: string; resultsPublished?: boolean };
   serverTime: string;
   participants: number;
+  judging?: boolean;
   me: { joinedAt: string; projectId: string | null; strikeCount: number; submittedAt: string | null } | null;
 }
 
@@ -147,7 +149,19 @@ export default function ContestRoom({ contestId }: { contestId: string }) {
 
       {error && <p className="mt-4 rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">{error}</p>}
 
-      {finished || submitted ? (
+      {room.judging ? (
+        <div className="mt-8 rounded-xl border border-border bg-card p-6 text-center">
+          <Gavel className="mx-auto size-6 text-subtle-foreground" />
+          <p className="mt-3 font-medium text-foreground">You&apos;re a judge in this contest</p>
+          {contest.phase === "ended" ? (
+            <Link href={`/judge/${contest._id}`} className={buttonVariants({ variant: "primary", size: "sm", className: "mt-4" })}>Grade entries</Link>
+          ) : (
+            <p className="mt-1 text-sm text-muted-foreground">Grading opens when the contest ends.</p>
+          )}
+        </div>
+      ) : contest.resultsPublished && me && contest.phase === "ended" ? (
+        <ContestResults contestId={contest._id} />
+      ) : finished || submitted ? (
         <Finished reason={finished?.reason ?? "submitted"} message={finished?.message} submittedAt={me?.submittedAt ?? null} />
       ) : contest.phase === "ended" ? (
         <Message icon={Clock} title="This contest has ended" body={me?.projectId ? "If you didn't submit, your last saved code is submitted for you within a few minutes." : me ? "You joined but didn't start." : "It's over; look out for the next one."} />

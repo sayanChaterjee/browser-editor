@@ -1,9 +1,11 @@
 import { isValidObjectId } from 'mongoose';
 import Attempt from '../models/attempt.model';
-import Contest from '../models/contest.model';
+import Contest, { ICriterion } from '../models/contest.model';
 import Participant from '../models/participant.model';
+import Score from '../models/score.model';
 import Submission, { Flag, ISubmission } from '../models/submission.model';
 import { ContestError, summary } from './contests';
+import { averageOf, ranksOf } from './ranking';
 
 /** Where a participant got to: in the room only, working (or never submitted), or entered. */
 export type EntryState = 'joined' | 'started' | 'submitted';
@@ -22,16 +24,26 @@ export interface EntryRow {
   flags: Flag[];
   auto: boolean;
   disqualified: boolean;
+  // Grading: how many judges marked it, their average (per criterion and in total), and the
+  // rank once it has all the marks it needs
+  scoreCount: number;
+  points: number[] | null;
+  score: number | null;
+  rank: number | null;
+  comments: string[];
 }
 
-/** Everyone in a contest, with their entry if they have one, for admins. The code isn't included. */
+/** Everyone in a contest, with their entry and its score if they have them, for admins. The code isn't included. */
 export async function entriesOf(contestId: string, now = new Date()) {
   const contest = await Contest.findById(contestId);
   if (!contest) throw new ContestError(404, 'Contest not found');
-  const [participants, submissions] = await Promise.all([
+  const [participants, submissions, scores] = await Promise.all([
     Participant.find({ contestId }).sort({ joinedAt: 1 }).lean(),
     Submission.find({ contestId }).select('-html -css -js -signals').sort({ createdAt: 1 }).lean(),
+    Score.find({ contestId }).sort({ createdAt: 1 }).lean(),
   ]);
+  const marksOf = new Map<string, typeof scores>();
+  for (const score of scores) marksOf.set(score.submissionId, [...(marksOf.get(score.submissionId) ?? []), score]);
   // Strikes of people without an entry are still on their attempt
   const projects = participants.flatMap((p) => (p.projectId ? [p.projectId] : []));
   const attempts = await Attempt.find({ projectId: { $in: projects } }, { userId: 1, projectId: 1, strikeCount: 1 }).lean();
@@ -49,6 +61,8 @@ export async function entriesOf(contestId: string, now = new Date()) {
   const rows = userIds.map((userId): EntryRow => {
     const person = people.get(userId);
     const entry = entries.get(userId);
+    const marks = (entry && marksOf.get(String(entry._id))) ?? [];
+    const average = averageOf(marks);
     return {
       userId,
       name: person?.name ?? null,
@@ -62,9 +76,16 @@ export async function entriesOf(contestId: string, now = new Date()) {
       flags: entry?.flags ?? [],
       auto: entry?.auto ?? false,
       disqualified: entry?.disqualified ?? person?.disqualified ?? false,
+      scoreCount: marks.length,
+      points: average?.points ?? null,
+      score: average?.score ?? null,
+      rank: null,
+      comments: marks.flatMap((m) => m.comment || []),
     };
   });
-  return { contest: summary(contest, now), entries: rows };
+  const ranks = ranksOf(rows, contest.judgesPerEntry);
+  for (const row of rows) row.rank = ranks.get(row.userId) ?? null;
+  return { contest: summary(contest, now), rubric: contest.rubric, entries: rows };
 }
 
 /** One entry of the contest, with its code and review evidence. */
@@ -85,7 +106,8 @@ export function csvCell(value: string | number | null): string {
   return /[",\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
 }
 
-const COLUMNS: [string, (row: EntryRow) => string | number | null][] = [
+type Column = [string, (row: EntryRow) => string | number | null];
+const COLUMNS: Column[] = [
   ['Name', (r) => r.name],
   ['Email', (r) => r.email],
   ['State', (r) => r.state],
@@ -100,8 +122,17 @@ const COLUMNS: [string, (row: EntryRow) => string | number | null][] = [
   ['Entry ID', (r) => r.submissionId],
 ];
 
-export function entriesCsv(rows: EntryRow[]): string {
-  const lines = [COLUMNS.map(([title]) => title), ...rows.map((row) => COLUMNS.map(([, value]) => csvCell(value(row))))];
+/** The entry list as CSV; a contest with a rubric gets ranks, scores and a column per criterion. */
+export function entriesCsv(rows: EntryRow[], rubric: ICriterion[] = []): string {
+  const grading: Column[] = rubric.length === 0 ? [] : [
+    ['Rank', (r) => r.rank],
+    [`Score (of ${rubric.reduce((sum, c) => sum + c.maxPoints, 0)})`, (r) => r.score],
+    ...rubric.map((c, i): Column => [`${c.title} (of ${c.maxPoints})`, (r) => r.points?.[i] ?? null]),
+    ['Judges', (r) => r.scoreCount],
+    ['Comments', (r) => r.comments.join('\n')],
+  ];
+  const columns = [...COLUMNS.slice(0, 3), ...grading, ...COLUMNS.slice(3)];
+  const lines = [columns.map(([title]) => csvCell(title)), ...rows.map((row) => columns.map(([, value]) => csvCell(value(row))))];
   // The byte-order mark makes Excel read it as UTF-8 (names with accents, other scripts)
   return `\uFEFF${lines.map((line) => line.join(',')).join('\r\n')}\r\n`;
 }

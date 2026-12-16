@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, CalendarClock, CheckCircle2, Code2, Radio, Trophy } from "lucide-react";
+import { ArrowRight, CalendarClock, CheckCircle2, Code2, Gavel, Radio, Trophy } from "lucide-react";
 import { Countdown, formatSchedule } from "./Countdown";
 import { Badge } from "../ui/badge";
 import { buttonVariants } from "../ui/button";
@@ -17,12 +17,15 @@ interface ContestRow {
   phase: "upcoming" | "live" | "ended";
   joined: boolean;
   submitted: boolean;
+  judging: boolean;
+  resultsPublished: boolean;
 }
 
 interface Lists {
   live: ContestRow[];
   upcoming: ContestRow[];
   past: ContestRow[];
+  judging: ContestRow[];
 }
 
 /** Every published contest: live now, coming up, and past ones with how you did. */
@@ -63,6 +66,11 @@ export default function ContestLobby() {
 
       {lists && (
         <>
+          {lists.judging.length > 0 && (
+            <Section title="You're judging" icon={Gavel}>
+              {lists.judging.map((c) => <JudgeCard key={c._id} contest={c} />)}
+            </Section>
+          )}
           <Section title="Live now" icon={Radio} empty="Nothing running right now.">
             {lists.live.map((c) => <Card key={c._id} contest={c} />)}
           </Section>
@@ -97,9 +105,10 @@ function Section({ title, icon: Icon, empty, children }: { title: string; icon: 
 
 function Card({ contest }: { contest: ContestRow }) {
   const { phase } = contest;
-  const action =
+  // Judges can't take part; their card is in the section above
+  const action = contest.judging ? null :
     phase === "ended"
-      ? contest.submitted ? "View" : null
+      ? contest.resultsPublished && contest.joined ? "See results" : contest.submitted ? "View" : null
       : contest.submitted ? "View" : contest.joined ? "Back to the room" : phase === "live" ? "Join now" : "Join the room";
 
   return (
@@ -124,6 +133,22 @@ function Card({ contest }: { contest: ContestRow }) {
         >
           {action} <ArrowRight />
         </Link>
+      )}
+    </div>
+  );
+}
+
+function JudgeCard({ contest }: { contest: ContestRow }) {
+  return (
+    <div className="flex flex-col rounded-xl border border-border bg-card p-5">
+      <h3 className="font-medium text-foreground">{contest.title}</h3>
+      <p className="mt-1 text-[13px] text-muted-foreground">{formatSchedule(contest.startTime, contest.endTime)}</p>
+      {contest.phase === "ended" ? (
+        <Link href={`/judge/${contest._id}`} className={cn(buttonVariants({ variant: "secondary", size: "sm" }), "mt-4 self-start")}>
+          {contest.resultsPublished ? "See your scores" : "Grade entries"} <ArrowRight />
+        </Link>
+      ) : (
+        <p className="mt-3 text-sm text-muted-foreground">Grading opens when the contest ends.</p>
       )}
     </div>
   );
