@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'crypto';
 import express from 'express';
 import rateLimit from 'express-rate-limit';
-import { FallbackStore } from './rateLimiter.middleware';
+import { FallbackStore, isCredentialRequest } from './rateLimiter.middleware';
 import redis from '../config/redis';
 import { listen } from '../test/http';
 
@@ -53,4 +53,12 @@ test('with Redis down, the limit still holds (counted in memory)', { skip }, asy
   } finally {
     await redis.connect();
   }
+});
+
+test('the strict sign-in limit covers passwords, not Google sign-in (a class shares one IP)', () => {
+  const strict = (path: string, method = 'POST') => isCredentialRequest({ method, path });
+  assert.ok(strict('/api/auth/sign-in/email'));
+  assert.ok(strict('/api/auth/sign-up/email'));
+  assert.ok(!strict('/api/auth/sign-in/social'));
+  assert.ok(!strict('/api/auth/get-session', 'GET'));
 });

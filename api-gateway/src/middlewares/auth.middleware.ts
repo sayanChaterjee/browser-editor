@@ -57,12 +57,18 @@ async function fromIdentity(req: Request, res?: Response): Promise<ValidatedSess
     try {
         response = await axios.get(`${config.IDENTITY_SERVICE_URL}/api/auth/get-session`, {
             params: { disableCookieCache: true },
-            headers: { cookie: req.headers.cookie },
+            headers: {
+                cookie: req.headers.cookie,
+                // Better Auth counts its rate limits by this address (see identity-service lib/rateLimit)
+                'x-internal-secret': config.INTERNAL_GATEWAY_SECRET,
+                ...(req.clientIp && { 'x-client-ip': req.clientIp }),
+            },
             timeout: 3000,
         });
     } catch (err: any) {
-        // identity-service answered with an error status: treat as not authenticated
-        if (err.response) return null;
+        // Only a clear "no" means signed out. Anything else (429, 5xx) says nothing about the
+        // session, and a 401 would sign the user out
+        if (err.response && [401, 403].includes(err.response.status)) return null;
         throw new IdentityUnavailableError(err.message);
     }
 

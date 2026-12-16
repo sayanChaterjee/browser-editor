@@ -7,6 +7,7 @@ import { outboxRelay, publishUserEvent } from "../events/publisher";
 import logger from "../config/logger";
 import { isOwner } from "./roles";
 import { lockoutAfterSignIn, lockoutBeforeSignIn } from "./loginLockout";
+import { ipAddress, rateLimit } from "./rateLimit";
 
 let authInstance: any = null;
 
@@ -116,7 +117,10 @@ export function getAuth() {
                 },
             },
 
+            rateLimit,
+
             advanced: {
+                ipAddress,
                 useSecureCookies: true,
                 crossSite: {
                     enabled: true, // BFF Proxy: Crucial for session validation through a proxy

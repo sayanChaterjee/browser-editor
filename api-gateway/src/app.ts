@@ -106,7 +106,7 @@ app.get('/', (req: Request, res: Response) => {
     logger.warn(`OAuth error received: ${error}`);
     // Redirect to frontend with error
     const frontendUrl = config.ALLOWED_ORIGINS.split(',')[0].trim();
-    return res.redirect(`${frontendUrl}/auth/error?error=${error}`);
+    return res.redirect(`${frontendUrl}/login?error=${encodeURIComponent(String(error))}`);
   }
 
   // Regular health check
