@@ -188,7 +188,8 @@ async function proxyRequest(request: NextRequest, pathSegments: string[]) {
         }
 
         // 7. Get response body
-        const responseText = await response.text();
+        // A 204 must have none at all: even an empty string makes the Response constructor throw
+        const responseText = [204, 205].includes(response.status) ? null : await response.text();
 
         // Add debug header
         responseHeaders.set('X-Proxy-Debug-ID', requestId);
