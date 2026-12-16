@@ -40,6 +40,10 @@
   --success: #45a557;
 
   --editor: #0a0a0a;
+
+  /* The home page's two lights; the app itself stays monochrome */
+  --brand: #8b7cff;
+  --brand-2: #5ad1ff;
 }
 
 @theme inline {
@@ -75,6 +79,8 @@
   --color-warning: var(--warning);
   --color-success: var(--success);
   --color-editor: var(--editor);
+  --color-brand: var(--brand);
+  --color-brand-2: var(--brand-2);
 }
 
 @layer base {
@@ -123,11 +129,16 @@
     animation: fadeIn 0.15s ease-out;
   }
 
-  /* Soft colour behind the home page's hero and closing banner */
+  /* The home page's light: violet from the left, cyan from the right */
   .bg-glow {
     background-image:
-      radial-gradient(ellipse 45% 55% at 22% 8%, rgb(67 56 202 / 0.42), transparent),
-      radial-gradient(ellipse 45% 50% at 78% 4%, rgb(14 116 144 / 0.36), transparent);
+      radial-gradient(ellipse 42% 60% at 32% 30%, rgb(139 124 255 / 0.42), transparent 75%),
+      radial-gradient(ellipse 38% 55% at 66% 28%, rgb(90 160 255 / 0.36), transparent 75%),
+      radial-gradient(ellipse 30% 50% at 92% 30%, rgb(90 209 255 / 0.18), transparent 75%);
+  }
+  .bg-dots {
+    background-image: radial-gradient(rgb(255 255 255 / 0.13) 1px, transparent 1px);
+    background-size: 24px 24px;
   }
 
   /* Faint grid used behind the landing and sign-in pages */
@@ -161,3 +172,16 @@
     transform: translateY(0);
   }
 }
+
+/* Home page: movement that follows the reader's own scrolling. Browsers without scroll-driven
+   animations, and people who prefer reduced motion, get the finished state. */
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .slide-left { animation: slideLeft linear both; animation-timeline: view(); }
+    .slide-right { animation: slideRight linear both; animation-timeline: view(); }
+    .reveal { animation: reveal ease-out both; animation-timeline: view(); animation-range: entry 0% entry 45%; }
+  }
+}
+@keyframes slideLeft { from { transform: translateX(-4%); } to { transform: translateX(-26%); } }
+@keyframes slideRight { from { transform: translateX(-26%); } to { transform: translateX(-4%); } }
+@keyframes reveal { from { opacity: 0.2; transform: translateY(32px); } }
