@@ -27,6 +27,7 @@ identity.get('/api/auth/get-session', (req, res) => {
     user: { id, name: 'Test User', email: 'Test@Example.com', ...extra },
   });
   if (cookie.includes('busy')) return res.status(429).json({ message: 'Too many requests' });
+  if (cookie.includes('wrong-secret')) return res.status(403).json({ message: 'Forbidden: Internal access only' });
   if (cookie.includes('hang-up')) return req.socket.destroy();
   if (cookie.includes('banned')) return res.json(user('u-banned', { banned: true }));
   if (cookie.includes('admin')) return res.json(user(`u-admin-${cookie.slice(-8)}`, { role: 'admin' }));
@@ -114,6 +115,10 @@ test('identity-service unreachable: 503, not 401 (a 401 would sign the user out)
 
 test('identity-service too busy to answer (429): 503, not signed out', { skip }, async () => {
   assert.equal((await call('/api/v1/x', token('busy'))).status, 503);
+});
+
+test('identity-service refuses the gateway itself (403, secrets differ): 503, not signed out', { skip }, async () => {
+  assert.equal((await call('/api/v1/x', token('wrong-secret'))).status, 503);
 });
 
 test('sign-out drops the cached session immediately', { skip }, async () => {

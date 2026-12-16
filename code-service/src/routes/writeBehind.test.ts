@@ -141,13 +141,53 @@ test('after the outage, older Redis copies never replace what was saved to Mongo
 
 test('a save in progress locks only its own project', { skip }, async () => {
   const other = (await api('POST', '/save', { name: 'wb-other', html: 'x' })).body._id;
-  await redis.set(`lock:project:${projectId}`, 'locked', 'EX', 15);
+  const lock = `lock:${USER}:project:${projectId}`;
+  await redis.set(lock, 'another-request', 'EX', 15);
   try {
     assert.equal((await api('PATCH', `/sync/${projectId}`, { html: 'blocked' })).status, 409);
+    assert.equal((await api('POST', '/save', { name: 'wb', html: 'blocked' })).status, 409, 'the same lock by name');
+    assert.equal(await redis.get(lock), 'another-request', 'and it is not theirs to release');
     assert.equal((await api('PATCH', `/sync/${other}`, { html: 'y' })).status, 200, 'other projects still save');
   } finally {
-    await redis.del(`lock:project:${projectId}`);
+    await redis.del(lock);
   }
+});
+
+test('a save waits for one in progress instead of failing', { skip }, async () => {
+  const lock = `lock:${USER}:project:${projectId}`;
+  await redis.set(lock, 'another-request', 'EX', 15);
+  setTimeout(() => void redis.del(lock), 200);
+  assert.equal((await api('POST', '/save', { name: 'wb', html: 'waited' })).status, 200);
+  assert.equal((await api('GET', `/${projectId}`)).body.html, 'waited');
+});
+
+test('saving by name and syncing by id at once: neither loses the other\'s edit', { skip }, async () => {
+  // /sync reads the code, then writes it back with its change. Hold it between the two
+  const original = redis.hgetall.bind(redis);
+  let reading!: () => void;
+  const hasRead = new Promise<void>((resolve) => { reading = resolve; });
+  (redis as any).hgetall = async (key: string) => {
+    const data = await original(key);
+    reading();
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    return data;
+  };
+  try {
+    const sync = api('PATCH', `/sync/${projectId}`, { html: 'synced html' });
+    await hasRead;
+    const save = api('POST', '/save', { name: 'wb', html: 'saved html', css: 'saved css', js: 'saved js' });
+    assert.deepEqual([(await sync).status, (await save).status], [200, 200]);
+  } finally {
+    (redis as any).hgetall = original;
+  }
+  const { html, css, js } = (await api('GET', `/${projectId}`)).body;
+  assert.deepEqual([html, css, js], ['saved html', 'saved css', 'saved js'], 'the later save is complete');
+});
+
+test('two first saves of the same name create one project', { skip }, async () => {
+  const [a, b] = await Promise.all(['one', 'two'].map((html) => api('POST', '/save', { name: 'wb-twice', html })));
+  assert.deepEqual([a.status, b.status], [200, 200]);
+  assert.equal(a.body._id, b.body._id);
 });
 
 test('large projects save (up to MAX_FILE_CHARS per file); bigger files are refused', { skip }, async () => {

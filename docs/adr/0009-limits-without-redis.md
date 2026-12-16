@@ -26,11 +26,11 @@ Separately, the per-IP limits can't stop guessing one account's password from ma
 - **Limits that fit a campus** (added later). A contest puts hundreds of users behind one public
   IP, so the per-IP limit is 6,000 requests a minute (signed-in users also have 120 each), and
   Google sign-in isn't under the strict sign-in limit: there is no password to guess. Better Auth
-  has its own limiter in production; the gateway now passes it the client's IP (trusted only next
-  to the internal secret), because without one all users shared a single count. Its limits for
+  has its own limiter in production; the gateway now passes it the client's IP
+  (identity-service accepts calls from the gateway only, ADR 0008), because without one all users shared a single count. Its limits for
   Google sign-in and session checks are raised in `identity-service/src/lib/rateLimit.ts`.
-- **A refused session check isn't a sign-out.** If identity-service answers 429 or 5xx, the gateway
-  returns 503, as it does when the service is unreachable.
+- **A refused session check isn't a sign-out.** If identity-service answers 429, 5xx or 403 (the
+  internal secrets differ), the gateway returns 503, as it does when the service is unreachable.
 
 ## Alternatives
 - **Fail closed (reject when Redis is down):** safe against abuse, but a Redis outage would

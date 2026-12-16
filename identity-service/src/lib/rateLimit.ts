@@ -1,7 +1,3 @@
-import type { RequestHandler } from 'express';
-import { secretsMatch } from '@ceditor/common';
-import { config } from '../config';
-
 /**
  * Better Auth limits requests itself in production (3 sign-ins per 10 s and 100 of anything else,
  * per path and IP). Behind the gateway it couldn't tell the users' IPs, so everyone shared one
@@ -18,11 +14,5 @@ export const rateLimit = {
   },
 };
 
-// Our gateway's word first; for callers that skip it, Cloudflare's (Render's edge overwrites it)
-export const ipAddress = { ipAddressHeaders: ['x-client-ip', 'cf-connecting-ip'] };
-
-/** x-client-ip counts only from the gateway: anyone else could send a new one per request. */
-export const trustGatewayClientIp: RequestHandler = (req, res, next) => {
-  if (!secretsMatch(req.headers['x-internal-secret'], config.INTERNAL_GATEWAY_SECRET)) delete req.headers['x-client-ip'];
-  next();
-};
+// Set by our gateway, the only caller (app.ts): the user's address, not the gateway's own
+export const ipAddress = { ipAddressHeaders: ['x-client-ip'] };
