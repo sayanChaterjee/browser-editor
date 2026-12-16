@@ -1,5 +1,5 @@
 import { Request, Response, NextFunction } from 'express';
-import { createHash, timingSafeEqual } from 'crypto';
+import { secretsMatch } from '@ceditor/common';
 import { config } from '../config';
 
 declare global {
@@ -16,13 +16,6 @@ const header = (req: Request, name: string): string | undefined => {
   return typeof value === 'string' && value.length > 0 ? value : undefined;
 };
 
-// Compare digests so the check takes the same time whatever the input.
-const secretMatches = (provided: string | undefined): boolean => {
-  if (!config.BFF_SHARED_SECRET || !provided) return false;
-  const digest = (value: string) => createHash('sha256').update(value).digest();
-  return timingSafeEqual(digest(provided), digest(config.BFF_SHARED_SECRET));
-};
-
 /**
  * Resolves the real client IP once, for the IP-based rate limiters.
  *
@@ -36,7 +29,7 @@ const secretMatches = (provided: string | undefined): boolean => {
  * Both proxy headers are stripped so they never reach downstream services.
  */
 export function clientIpMiddleware(req: Request, res: Response, next: NextFunction) {
-  const fromProxy = secretMatches(header(req, 'x-bff-secret')) ? header(req, 'x-client-ip') : undefined;
+  const fromProxy = secretsMatch(header(req, 'x-bff-secret'), config.BFF_SHARED_SECRET) ? header(req, 'x-client-ip') : undefined;
   const fromCloudflare = config.TRUST_CF_CONNECTING_IP ? header(req, 'cf-connecting-ip') : undefined;
 
   req.clientIp = fromProxy ?? fromCloudflare ?? req.ip ?? 'unknown';

@@ -1,3 +1,4 @@
+import { createHash, timingSafeEqual } from 'crypto';
 import { randomUUID } from 'crypto';
 import { Request, Response, NextFunction } from 'express';
 import { runWithContext } from './context';
@@ -17,6 +18,13 @@ export function correlationMiddleware(req: Request, res: Response, next: NextFun
   runWithContext({ correlationId, origin }, () => next());
 }
 
+/** Compares two secrets in the same time whatever the input (by digest, so lengths don't matter). */
+export function secretsMatch(provided: unknown, expected: string): boolean {
+  if (!expected || typeof provided !== 'string' || !provided) return false;
+  const digest = (value: string) => createHash('sha256').update(value).digest();
+  return timingSafeEqual(digest(provided), digest(expected));
+}
+
 /**
  * Protects internal routes: only requests carrying the gateway's shared secret
  * (x-internal-secret) get through.
@@ -28,7 +36,7 @@ export function internalSecurity(expectedSecret: string, logger: Logger) {
       return res.status(500).json({ message: 'Internal Server Error: Missing security configuration' });
     }
 
-    if (req.headers['x-internal-secret'] !== expectedSecret) {
+    if (!secretsMatch(req.headers['x-internal-secret'], expectedSecret)) {
       logger.warn(`[Internal Security] Forbidden access attempt from ${req.ip} - URI: ${req.url}`);
       return res.status(403).json({ message: 'Forbidden: Internal access only' });
     }

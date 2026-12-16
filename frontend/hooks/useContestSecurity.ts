@@ -49,6 +49,7 @@ export function useContestSecurity({
             const res = await fetch(`/api/v1/contest/strikes/${projectId}`, {
                 method: 'POST',
                 credentials: 'include',
+                keepalive: true, // also when the strike is for leaving the page
             });
             if (!res.ok) return null;
             const { warningCount } = await res.json();

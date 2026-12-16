@@ -13,11 +13,12 @@ import {
 } from '@ceditor/common';
 import { config } from './config';
 import logger from './config/logger';
-import { metrics } from './config/metrics';
+import { metrics, submissionsCreated } from './config/metrics';
 import { attemptRouter } from './routes/attempt.route';
 import { contestRouter } from './routes/contest.route';
 import { isKafkaConnected, startKafka, stopKafka } from './events/userEvents.consumer';
-import { outboxRelay } from './events/publisher';
+import { outboxRelay, publishContestEvent } from './events/publisher';
+import { startSubmittingMissingEntries } from './domain/finalize';
 
 const app = express();
 
@@ -53,6 +54,11 @@ const startServer = async () => {
     // Events are saved in the outbox with each change; the relay sends them to Kafka
     await ensureOutboxIndexes(mongoose.connection.db!);
     outboxRelay.start();
+    // Entries of participants whose browser never submitted
+    const stopSubmitting = startSubmittingMissingEntries(publishContestEvent, (count) => {
+      submissionsCreated.inc(count);
+      void outboxRelay.wake();
+    });
 
     const server = app.listen(config.PORT, () => {
       logger.info(`${config.SERVICE_NAME} running on port ${config.PORT}`);
@@ -60,6 +66,7 @@ const startServer = async () => {
 
     setupGracefulShutdown(server, logger, {
       cleanup: [
+        { name: 'Missing entries', run: stopSubmitting },
         // Finish the send in progress, then leave the Kafka consumer group cleanly
         { name: 'Outbox relay', run: () => outboxRelay.stop() },
         { name: 'Kafka', run: stopKafka },

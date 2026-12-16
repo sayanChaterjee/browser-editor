@@ -10,9 +10,10 @@ type Props = {
   html: string;
   css: string;
   js: string;
+  contest?: boolean;
 };
 
-export default function Preview({ html, css, js }: Props) {
+export default function Preview({ html, css, js, contest }: Props) {
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0);
 
@@ -114,6 +115,7 @@ export default function Preview({ html, css, js }: Props) {
         className="flex-1 w-full h-full border-none bg-white block"
         html={srcDoc}
         sandbox="allow-scripts"
+        contest={contest}
         title="preview"
       />
     </div>

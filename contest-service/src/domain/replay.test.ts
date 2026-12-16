@@ -39,6 +39,8 @@ test('snapshots: saved when the code changed, skipped when not, capped', { skip 
   const full = new mongoose.Types.ObjectId().toString();
   await Snapshot.insertMany(Array.from({ length: MAX_SNAPSHOTS }, (_, i) => ({ userId: 'bo', projectId: full, at: at(i), html: String(i), css: '', js: '', chars: 1 })));
   assert.equal(await saveSnapshot('bo', full, { html: 'more', css: '', js: '' }, at(999)), false, 'over the cap');
+  assert.equal(await Snapshot.countDocuments({ userId: 'bo' }), MAX_SNAPSHOTS);
+  assert.equal((await Snapshot.findOne({ userId: 'bo' }).sort({ at: -1 }).lean())!.html, 'more', 'the last one stays current');
 });
 
 test('the replay: timeline and snapshots up to the submission, code fetched per snapshot', { skip }, async () => {

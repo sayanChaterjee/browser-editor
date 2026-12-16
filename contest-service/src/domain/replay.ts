@@ -12,7 +12,8 @@ import { ContestError } from './contests';
  * paste, or code set from devtools) visible at the moment it happened.
  */
 
-// One contest's worth of snapshots at one a minute; more are refused rather than grown
+// One contest's worth of snapshots at one a minute; after that the last one is kept up to
+// date instead, since it is also what gets submitted if the browser never does (domain/finalize)
 export const MAX_SNAPSHOTS = 300;
 
 export interface SnapshotCode {
@@ -25,12 +26,15 @@ const size = ({ html, css, js }: SnapshotCode) => html.length + css.length + js.
 
 /**
  * Keeps the code as it is now, unless it's the same as the last snapshot (nothing new to see)
- * or the attempt already has MAX_SNAPSHOTS. Returns whether it was saved.
+ * or the attempt already has MAX_SNAPSHOTS (then the last one is replaced). Returns whether a new one was added.
  */
 export async function saveSnapshot(userId: string, projectId: string, code: SnapshotCode, now = new Date()): Promise<boolean> {
   const last = await Snapshot.findOne({ userId, projectId }).sort({ at: -1 }).lean();
   if (last && last.html === code.html && last.css === code.css && last.js === code.js) return false;
-  if ((await Snapshot.countDocuments({ userId, projectId })) >= MAX_SNAPSHOTS) return false;
+  if (last && (await Snapshot.countDocuments({ userId, projectId })) >= MAX_SNAPSHOTS) {
+    await Snapshot.updateOne({ _id: last._id }, { $set: { at: now, ...code, chars: size(code) } });
+    return false;
+  }
   await Snapshot.create({ userId, projectId, at: now, ...code, chars: size(code) });
   return true;
 }

@@ -28,7 +28,7 @@ const schema = z.object({
   BFF_SHARED_SECRET: z.string().default(''),
   // Only true where the gateway sits behind Cloudflare (Render), which overwrites this header.
   TRUST_CF_CONNECTING_IP: envBoolean(false),
-  RATE_LIMIT_IP_PER_MINUTE: envNumber(600),
+  RATE_LIMIT_IP_PER_MINUTE: envNumber(6000),
   RATE_LIMIT_AUTH_PER_15_MINUTES: envNumber(20),
   RATE_LIMIT_USER_PER_MINUTE: envNumber(120),
 });

@@ -137,6 +137,7 @@ if [[ "$STATUS" == 200 && "$(jq -r '.isAdmin' <<<"$BODY")" == "true" ]]; then
   expect_status "admin activates contest" 200 "$ADMIN_JAR" PATCH "/api/v1/contest/$CONTEST_ID/status" '{"status":"active"}'
   request "active contest" GET /api/v1/contest/active
   [[ "$(jq -r '._id' <<<"$BODY")" == "$CONTEST_ID" ]] || fail "active contest is ours" "$BODY"
+  jq -e 'has("html") | not' <<<"$BODY" >/dev/null || fail "the target isn't given to non-participants" "$BODY"
 
   # The contest room: join, see the count, get the question (only once live)
   expect_status "question before joining" 403 "$JAR" GET "/api/v1/contest/$CONTEST_ID/question"
@@ -149,6 +150,7 @@ if [[ "$STATUS" == 200 && "$(jq -r '.isAdmin' <<<"$BODY")" == "true" ]]; then
   jq -e --arg c "$CONTEST_ID" '[.live[]._id] | index($c) != null' <<<"$BODY" >/dev/null \
     || fail "the list shows it as live" "$BODY"
 
+  request "link the contest project" PUT "/api/v1/contest/$CONTEST_ID/project" "{\"projectId\":\"$PROJECT_ID\"}"
   request "strike" POST "/api/v1/contest/strikes/$PROJECT_ID"
   [[ "$(jq -r '.warningCount' <<<"$BODY")" == 1 ]] || fail "strike count is 1" "$BODY"
   # strike.recorded.v1 -> code-service copies the count onto the project
@@ -158,11 +160,16 @@ if [[ "$STATUS" == 200 && "$(jq -r '.isAdmin' <<<"$BODY")" == "true" ]]; then
     '{"typedChars":120,"pastedChars":0,"pasteCount":0,"largestPaste":0,"startChars":40}'
   request "profile before ban (session cached)" GET /api/v1/user/profile
   request "submit project" POST /api/v1/contest/submissions \
-    "{\"contestId\":\"$CONTEST_ID\",\"projectId\":\"$PROJECT_ID\",\"html\":\"<h1>final</h1>\",\"css\":\"\",\"js\":\"\",\"timeTaken\":60}"
+    "{\"contestId\":\"$CONTEST_ID\",\"projectId\":\"$PROJECT_ID\",\"html\":\"<h1>final</h1>\",\"css\":\"\",\"js\":\"\"}"
   jq -e --arg c "$CONTEST_ID" '.warningCount == 1 and .contestId == $c' <<<"$BODY" >/dev/null \
     || fail "submission records strikes and contest" "$BODY"
+  SUBMISSION_ID="$(jq -r '._id' <<<"$BODY")"
   jq -e 'has("signals") or has("flags") | not' <<<"$BODY" >/dev/null \
     || fail "review evidence isn't sent to the contestant" "$BODY"
+  # A retry (or a second tab) gets the same entry back; it can't be replaced
+  expect_status "submitting again keeps the first entry" 200 "$JAR" POST /api/v1/contest/submissions \
+    "{\"contestId\":\"$CONTEST_ID\",\"projectId\":\"$PROJECT_ID\",\"html\":\"<h1>changed</h1>\"}"
+  [[ "$(jq -r '._id + .html' <<<"$BODY")" == "$SUBMISSION_ID<h1>final</h1>" ]] || fail "first entry kept" "$BODY"
   # Roles: promoting gives admin rights at the user's next request (role in the signed token);
   # demoting takes them away again
   expect_status "user is not an admin" 403 "$JAR" GET /api/v1/user/all

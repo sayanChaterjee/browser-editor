@@ -26,6 +26,7 @@ identity.get('/api/auth/get-session', (req, res) => {
     session: { expiresAt: new Date(Date.now() + 86_400_000).toISOString() },
     user: { id, name: 'Test User', email: 'Test@Example.com', ...extra },
   });
+  if (cookie.includes('busy')) return res.status(429).json({ message: 'Too many requests' });
   if (cookie.includes('hang-up')) return req.socket.destroy();
   if (cookie.includes('banned')) return res.json(user('u-banned', { banned: true }));
   if (cookie.includes('admin')) return res.json(user(`u-admin-${cookie.slice(-8)}`, { role: 'admin' }));
@@ -109,6 +110,10 @@ test('a banned user is rejected even if identity-service returns the session', {
 test('identity-service unreachable: 503, not 401 (a 401 would sign the user out)', { skip }, async () => {
   const res = await call('/api/v1/x', token('hang-up'));
   assert.equal(res.status, 503);
+});
+
+test('identity-service too busy to answer (429): 503, not signed out', { skip }, async () => {
+  assert.equal((await call('/api/v1/x', token('busy'))).status, 503);
 });
 
 test('sign-out drops the cached session immediately', { skip }, async () => {

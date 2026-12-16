@@ -39,6 +39,8 @@ export interface ISubmission extends Document {
   js: string;
   timeLeft: number;
   timeTaken: number;
+  // Submitted by the server from the last saved code (domain/finalize), not by the user
+  auto: boolean;
   warningCount: number;
   // Set while the user is banned (user.banned.v1), cleared on unban
   disqualified: boolean;
@@ -59,6 +61,7 @@ const SubmissionSchema: Schema = new Schema({
   js: { type: String, default: '' },
   timeLeft: { type: Number, default: 0 },
   timeTaken: { type: Number, default: 0 },
+  auto: { type: Boolean, default: false },
   warningCount: { type: Number, default: 0 },
   disqualified: { type: Boolean, default: false },
   signals: { type: Schema.Types.Mixed, default: null },

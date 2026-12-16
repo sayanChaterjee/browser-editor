@@ -4,9 +4,13 @@ import assert from 'node:assert/strict';
 import mongoose from 'mongoose';
 import { publishContestEvent, type PublishContestEvent } from '../events/publisher';
 import Contest from '../models/contest.model';
+import Participant from '../models/participant.model';
 import Submission from '../models/submission.model';
 import Attempt from '../models/attempt.model';
-import { createSubmission, recordStrike, setDisqualified } from './attempts';
+import { createSubmission, MAX_STRIKES, recordStrike, setDisqualified, STRIKE_GRACE_MS, submitEntry } from './attempts';
+import { submitMissingEntries } from './finalize';
+import { ContestError, SUBMIT_GRACE_MS } from './contests';
+import { saveSnapshot } from './replay';
 import { ActivityDelta, assessSubmission, recordActivity } from './activity';
 
 // Needs a real MongoDB: CI provides one; locally e.g.
@@ -31,6 +35,25 @@ function collector() {
   return { events, publish };
 }
 
+const newId = () => new mongoose.Types.ObjectId().toString();
+
+// A contest that started `minutesAgo` and runs an hour
+const runningContest = (extra: object = {}, minutesAgo = 10) =>
+  Contest.create({
+    title: 'Test contest',
+    startTime: new Date(Date.now() - minutesAgo * 60_000),
+    endTime: new Date(Date.now() + (60 - minutesAgo) * 60_000),
+    status: 'active',
+    ...extra,
+  });
+
+// `userId` is in the contest, working on `projectId` since `secondsAgo`
+const enter = (contest: { _id: unknown }, userId: string, projectId: string, secondsAgo = 60) =>
+  Participant.create({
+    contestId: String(contest._id), userId, projectId,
+    joinedAt: new Date(Date.now() - secondsAgo * 1000), startedAt: new Date(Date.now() - secondsAgo * 1000),
+  });
+
 const projectA = new mongoose.Types.ObjectId().toString();
 const projectB = new mongoose.Types.ObjectId().toString();
 
@@ -53,51 +76,139 @@ test('strikes count per user and project, and each one is announced', { skip }, 
   );
 });
 
-test('a submission records the strikes so far and the active contest', { skip }, async () => {
+test('a submission records the strikes, the contest and the time, measured by the server', { skip }, async () => {
   const { events, publish } = collector();
-  const contest = await Contest.create({
-    title: 'Test contest',
-    startTime: new Date(),
-    endTime: new Date(Date.now() + 3600_000),
-    status: 'active',
-  });
+  const contest = await runningContest();
+  await enter(contest, 'alice', projectA, 120);
 
   const submission = await createSubmission(
-    { userId: 'alice', projectId: projectA, html: '<h1>done</h1>', timeTaken: 120 },
+    { userId: 'alice', projectId: projectA, contestId: String(contest._id), html: '<h1>done</h1>' },
     publish,
   );
 
   assert.equal(submission.warningCount, 2);
   assert.equal(submission.contestId, String(contest._id));
-  assert.equal(submission.timeTaken, 120);
+  assert.ok(Math.abs(submission.timeTaken - 120) <= 2, `about 120 s, got ${submission.timeTaken}`);
+  assert.ok(Math.abs(submission.timeLeft - 3000) <= 2, `about 50 min left, got ${submission.timeLeft}`);
+  assert.equal(submission.auto, false);
   assert.equal(events.length, 1);
   assert.equal(events[0].type, 'submission.created.v1');
   assert.equal(events[0].data.submissionId, String(submission._id));
   assert.equal(events[0].data.strikeCount, 2);
-
-  await Contest.deleteMany({});
 });
 
-test('a submission without strikes or an active contest', { skip }, async () => {
-  const { publish } = collector();
-  const submission = await createSubmission({ userId: 'carol', projectId: projectB }, publish);
-  assert.equal(submission.warningCount, 0);
-  assert.equal(submission.contestId, null);
+test('one entry per participant: sent again or twice at once, the first one stays', { skip }, async () => {
+  const { events, publish } = collector();
+  const contest = await runningContest();
+  const contestId = String(contest._id);
+  await enter(contest, 'carol', projectB);
+  const send = (html: string) => submitEntry({ userId: 'carol', projectId: projectB, contestId, html }, publish);
+
+  const results = await Promise.all([send('one'), send('two'), send('three')]);
+  assert.equal(results.filter((r) => r.created).length, 1);
+  assert.equal(new Set(results.map((r) => String(r.submission._id))).size, 1, 'everyone gets the same entry back');
+  assert.equal((await send('late edit')).created, false);
+  assert.equal(await Submission.countDocuments({ userId: 'carol' }), 1);
+  assert.ok(!(await Submission.findOne({ userId: 'carol' }).lean())!.html.includes('late'));
+  assert.equal(events.filter((e) => e.type === 'submission.created.v1').length >= 1, true);
 });
 
-test('ban disqualifies only that user; unban reinstates', { skip }, async () => {
+test('only the linked project can be submitted (strikes are kept per project)', { skip }, async () => {
   const { publish } = collector();
-  await createSubmission({ userId: 'bob', projectId: projectA }, publish);
+  const contest = await runningContest();
+  await enter(contest, 'hank', projectA);
+  await assert.rejects(
+    createSubmission({ userId: 'hank', projectId: projectB, contestId: String(contest._id) }, publish),
+    (err: unknown) => err instanceof ContestError && err.status === 409,
+  );
+});
+
+test('ban disqualifies only that user, entries still to come included; unban reinstates', { skip }, async () => {
+  const { publish } = collector();
+  const contest = await runningContest();
+  await enter(contest, 'bob', projectA);
+  await createSubmission({ userId: 'bob', projectId: projectA, contestId: String(contest._id) }, publish);
 
   assert.equal(await setDisqualified('alice', true), 1);
   assert.equal((await Submission.find({ userId: 'alice', disqualified: true })).length, 1);
   assert.equal((await Submission.find({ userId: 'bob', disqualified: true })).length, 0);
+  assert.ok((await Participant.find({ userId: 'alice' }).lean()).every((p) => p.disqualified));
 
   // Repeating it (a redelivered event) changes nothing
   assert.equal(await setDisqualified('alice', true), 0);
 
   assert.equal(await setDisqualified('alice', false), 1);
   assert.equal((await Submission.find({ disqualified: true })).length, 0);
+});
+
+// --- The server submits when the browser didn't (domain/finalize) ---
+
+test('out of strikes: later code is ignored, what was saved by then is submitted', { skip }, async () => {
+  const { publish } = collector();
+  const contest = await runningContest();
+  const project = newId();
+  await enter(contest, 'ivan', project, 600);
+  const limitAt = new Date(Date.now() - STRIKE_GRACE_MS - 5_000);
+  await saveSnapshot('ivan', project, { html: 'before the limit', css: '', js: '' }, new Date(limitAt.getTime() - 10_000));
+  for (let i = 0; i < MAX_STRIKES; i++) await recordStrike('ivan', project, publish, limitAt);
+  await saveSnapshot('ivan', project, { html: 'kept working', css: '', js: '' }, new Date());
+
+  // A browser that ignored the limit sends its newer code
+  const entry = await createSubmission({ userId: 'ivan', projectId: project, contestId: String(contest._id), html: 'kept working' }, publish);
+  assert.equal(entry.html, 'before the limit');
+  assert.equal(entry.auto, true);
+  assert.equal(entry.warningCount, MAX_STRIKES);
+});
+
+test('out of strikes and nothing sent: submitted by the server, others carry on', { skip }, async () => {
+  await Promise.all([Contest.deleteMany({}), Participant.deleteMany({})]);
+  const { publish } = collector();
+  const contest = await runningContest();
+  const [struck, fine] = [newId(), newId()];
+  await enter(contest, 'jane', struck);
+  await enter(contest, 'kate', fine);
+  for (const [user, project] of [['jane', struck], ['kate', fine]]) {
+    await saveSnapshot(user, project, { html: user, css: '', js: '' }, new Date(Date.now() - 100_000));
+  }
+  for (let i = 0; i < MAX_STRIKES; i++) await recordStrike('jane', struck, publish, new Date(Date.now() - STRIKE_GRACE_MS - 1000));
+
+  assert.equal(await submitMissingEntries(publish), 1);
+  assert.equal((await Submission.findOne({ userId: 'jane' }).lean())!.html, 'jane');
+  assert.equal(await Submission.countDocuments({ userId: 'kate' }), 0);
+});
+
+test('after the contest, missing entries are submitted once from the last saved code', { skip }, async () => {
+  await Promise.all([Contest.deleteMany({}), Participant.deleteMany({})]);
+  const { events, publish } = collector();
+  const contest = await runningContest();
+  const contestId = String(contest._id);
+  const end = contest.endTime.getTime();
+  const [closedTab, submitted, idle] = [newId(), newId(), newId()];
+  await enter(contest, 'liam', closedTab, 300);
+  await enter(contest, 'mona', submitted, 300);
+  await enter(contest, 'nina', idle, 300); // never sent any code
+  await saveSnapshot('liam', closedTab, { html: 'first', css: '', js: '' }, new Date(end - 120_000));
+  await saveSnapshot('liam', closedTab, { html: 'last', css: '', js: '' }, new Date(end - 60_000));
+  await saveSnapshot('liam', closedTab, { html: 'way too late', css: '', js: '' }, new Date(end + SUBMIT_GRACE_MS + 60_000));
+  await createSubmission({ userId: 'mona', projectId: submitted, contestId, html: 'mine' }, publish);
+  events.length = 0;
+
+  assert.equal(await submitMissingEntries(publish, new Date(end + SUBMIT_GRACE_MS - 1000)), 0, 'the editors still have time');
+  const after = new Date(end + SUBMIT_GRACE_MS + 120_000);
+  // Two instances at once
+  const counts = await Promise.all([submitMissingEntries(publish, after), submitMissingEntries(publish, after)]);
+  assert.equal(counts[0] + counts[1], 1);
+  assert.equal(await submitMissingEntries(publish, after), 0);
+
+  const entry = await Submission.findOne({ userId: 'liam' }).lean();
+  assert.equal(entry!.html, 'last');
+  assert.equal(entry!.auto, true);
+  assert.equal(await Submission.countDocuments({ contestId }), 2);
+
+  // A browser's retry that arrives afterwards gets that entry back
+  const retry = await submitEntry({ userId: 'liam', projectId: closedTab, contestId, html: 'retry' }, publish, after);
+  assert.equal(retry.created, false);
+  assert.equal(String(retry.submission._id), String(entry!._id));
 });
 
 // --- Activity signals (heartbeats, typing vs pasting, similarity) ---
@@ -175,7 +286,7 @@ test('copied entries in a contest are flagged on both sides; a copied target is 
   const { publish } = collector();
   const contest = await Contest.create({
     title: 'Similarity contest',
-    startTime: new Date(),
+    startTime: new Date(Date.now() - 60_000),
     endTime: new Date(Date.now() + 3600_000),
     status: 'active',
     html: '<main class="target"><h1>Pricing</h1><ul class="plans"><li>Free</li><li>Pro</li><li>Team</li></ul></main>',
@@ -183,11 +294,15 @@ test('copied entries in a contest are flagged on both sides; a copied target is 
     js: "document.querySelectorAll('.plans li').forEach((li) => li.addEventListener('click', () => li.classList.toggle('picked')));",
   });
 
-  const original = await createSubmission({ userId: 'erin', projectId: projectA, html: solution('Erin'), timeTaken: 60 }, publish);
+  const contestId = String(contest._id);
+  await enter(contest, 'erin', projectA);
+  await enter(contest, 'finn', projectB);
+  await enter(contest, 'gus', projectB);
+  const original = await createSubmission({ userId: 'erin', projectId: projectA, contestId, html: solution('Erin') }, publish);
   assert.deepEqual(original.flags, []);
 
   // Same code, reformatted, by someone else
-  const copy = await createSubmission({ userId: 'finn', projectId: projectB, html: solution('Finn').replace(/\n/g, ' '), timeTaken: 60 }, publish);
+  const copy = await createSubmission({ userId: 'finn', projectId: projectB, contestId, html: solution('Finn').replace(/\n/g, ' ') }, publish);
   assert.ok(copy.flags.includes('similar-submission'));
   assert.equal(copy.signals!.similarity!.submissionId, String(original._id));
   assert.ok(copy.signals!.similarity!.score >= 0.8);
@@ -196,12 +311,8 @@ test('copied entries in a contest are flagged on both sides; a copied target is 
   assert.ok(originalNow!.flags.includes('similar-submission'), 'the earlier entry is flagged too');
   assert.equal(originalNow!.signals!.similarity!.submissionId, String(copy._id));
 
-  // A user's own resubmission isn't a copy
-  const resubmit = await createSubmission({ userId: 'erin', projectId: projectA, html: solution('Erin'), timeTaken: 90 }, publish);
-  assert.equal(resubmit.signals!.similarity!.userId, 'finn', 'compared with others only');
-
   // Lifting the target's code from the page
-  const lifted = await createSubmission({ userId: 'gus', projectId: projectB, html: contest.html, css: contest.css, js: contest.js, timeTaken: 60 }, publish);
+  const lifted = await createSubmission({ userId: 'gus', projectId: projectB, contestId, html: contest.html, css: contest.css, js: contest.js }, publish);
   assert.ok(lifted.flags.includes('matches-target'));
   assert.equal((await Submission.findById(lifted._id).select('fingerprint').lean())!.fingerprint.length > 0, true);
 
@@ -230,14 +341,19 @@ test('if the event can\'t be saved, the strike isn\'t either', { skip }, async (
 });
 
 test('a submission, its "submitted" mark and its event commit together', { skip }, async () => {
-  const project = new mongoose.Types.ObjectId().toString();
+  const project = newId();
+  const contest = await runningContest();
+  await enter(contest, 'quinn', project);
+  const input = { userId: 'quinn', projectId: project, contestId: String(contest._id) };
   const failing: PublishContestEvent = async () => {
     throw new Error('outbox write failed');
   };
-  await assert.rejects(createSubmission({ userId: 'quinn', projectId: project }, failing), /outbox write failed/);
+  await assert.rejects(createSubmission(input, failing), /outbox write failed/);
   assert.equal(await Submission.countDocuments({ userId: 'quinn' }), 0);
+  assert.equal((await Participant.findOne({ userId: 'quinn' }).lean())!.submittedAt, null, 'can submit again');
 
-  await createSubmission({ userId: 'quinn', projectId: project }, publishContestEvent);
+  await createSubmission(input, publishContestEvent);
+  assert.ok((await Participant.findOne({ userId: 'quinn' }).lean())!.submittedAt);
   const saved = await mongoose.connection.db!.collection('outbox').findOne({ key: 'quinn', type: 'submission.created.v1' });
   assert.ok(saved);
 });

@@ -190,10 +190,6 @@ async function proxyRequest(request: NextRequest, pathSegments: string[]) {
         // 7. Get response body
         const responseText = await response.text();
 
-        // Peek at data to identify if it's HTML or JSON
-        const preview = responseText.substring(0, 100).replace(/\n/g, ' ');
-        console.log(`[Proxy][${requestId}] Body Preview: ${preview}`);
-
         // Add debug header
         responseHeaders.set('X-Proxy-Debug-ID', requestId);
 

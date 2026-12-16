@@ -1,3 +1,4 @@
+import '../test/env';
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import mongoose from 'mongoose';
@@ -114,20 +115,14 @@ test('contest submissions: only participants, only in the window (plus grace), r
   await rejectsWith(409, createSubmission({ userId: 'amy', projectId, contestId: id }, noEvents, minutes(-1)));
   await rejectsWith(403, createSubmission({ userId: 'zed', projectId, contestId: id }, noEvents, minutes(5)));
 
+  await rejectsWith(409, createSubmission({ userId: 'amy', projectId, contestId: id }, noEvents, minutes(4)));
+  await setProject(id, 'amy', projectId, minutes(5));
   // Time-up auto-submit arrives just after the end: accepted
   const atEnd = new Date(minutes(60).getTime() + SUBMIT_GRACE_MS - 1000);
   const submission = await createSubmission({ userId: 'amy', projectId, contestId: id, html: '<h1>mine</h1>' }, noEvents, atEnd);
   assert.equal(submission.contestId, id);
+  assert.equal(submission.timeTaken, 55 * 60, 'from opening it to the end, not into the grace period');
   assert.ok((await room(id, 'amy', atEnd)).me!.submittedAt);
 
   await rejectsWith(409, createSubmission({ userId: 'amy', projectId, contestId: id }, noEvents, minutes(63)));
-});
-
-test('without a contestId (the old editor), the contest live now is used', { skip }, async () => {
-  await Contest.deleteMany({});
-  const now = new Date();
-  const live = await scheduled({ startTime: new Date(now.getTime() - 60_000), endTime: new Date(now.getTime() + 60_000) });
-  await scheduled({ title: 'Not yet', startTime: new Date(now.getTime() + 3600_000), endTime: new Date(now.getTime() + 7200_000) });
-  const submission = await createSubmission({ userId: 'old', projectId: new mongoose.Types.ObjectId().toString() }, noEvents, now);
-  assert.equal(submission.contestId, String(live._id));
 });

@@ -90,8 +90,9 @@ const common: Partial<Options> = {
   message: { error: 'Too Many Requests', message: 'Rate limit exceeded, please slow down' },
 };
 
-// Backstop against floods, keyed by client IP. Generous on purpose: a contest in a
-// lab puts many users behind one public IP.
+// Backstop against floods, keyed by client IP. Generous on purpose: a contest on a campus puts
+// hundreds of users behind one public IP, each sending 10-20 requests a minute. Signed-in users
+// also have their own limit (userLimiter).
 export const ipLimiter = rateLimit({
   ...common,
   windowMs: 60 * 1000,
@@ -100,15 +101,19 @@ export const ipLimiter = rateLimit({
   handler: rejectWith('ip'),
 });
 
-// Strict limit on credential endpoints (password guessing, sign-up spam), keyed by IP.
+export const isCredentialRequest = (req: Pick<Request, 'method' | 'path'>) =>
+  req.method === 'POST' && /^\/api\/auth\/(sign-in(?!\/social)|sign-up|forget-password|reset-password)/.test(req.path);
+
+// Strict limit on credential endpoints (password guessing, sign-up spam), keyed by IP. Google
+// sign-in isn't one: there is no password to guess, and a whole class signs in from one IP at
+// once. identity-service limits it (lib/rateLimit).
 export const authLimiter = rateLimit({
   ...common,
   windowMs: 15 * 60 * 1000,
   limit: config.RATE_LIMIT_AUTH_PER_15_MINUTES,
   store: new FallbackStore('rl:auth:', 'auth'),
   handler: rejectWith('auth'),
-  skip: (req: Request) =>
-    req.method !== 'POST' || !/^\/api\/auth\/(sign-in|sign-up|forget-password|reset-password)/.test(req.path),
+  skip: (req: Request) => !isCredentialRequest(req),
 });
 
 // Per-user limit on the API, applied after authMiddleware has resolved the user.

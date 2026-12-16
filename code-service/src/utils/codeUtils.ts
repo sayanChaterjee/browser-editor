@@ -68,7 +68,7 @@ export class CodeUtils {
 
             // Security: Prevent navigation via links
             document.addEventListener('click', (e) => {
-                const link = (e.target as HTMLElement).closest('a');
+                const link = e.target.closest('a');
                 if (link && link.getAttribute('href') && link.getAttribute('href') !== '#') {
                     e.preventDefault();
                     window.parent.postMessage({ type: 'PREVIEW_LINK_CLICK' }, '*');

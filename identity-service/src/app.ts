@@ -20,6 +20,7 @@ import { connectDB, disconnectDB } from './db/db';
 import { producer } from './config/kafka';
 import { metrics } from './config/metrics';
 import { getAuth } from './lib/auth';
+import { trustGatewayClientIp } from './lib/rateLimit';
 import { toNodeHandler } from 'better-auth/node';
 import { syncOwnerRoles } from './lib/roles';
 
@@ -38,7 +39,7 @@ app.use(reqLogger);
 app.use(express.json());
 
 // Mount better-auth handler at /api/auth (will be initialized after DB connection)
-app.use('/api/auth', corsMiddleware, (req, res) => {
+app.use('/api/auth', corsMiddleware, trustGatewayClientIp, (req, res) => {
   try {
     const auth = getAuth();
     const handler = toNodeHandler(auth);

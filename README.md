@@ -150,11 +150,11 @@ REDIS_TEST_URL=redis://localhost:6379/15 MONGO_TEST_URL=mongodb://localhost:2701
 scripts/smoke.sh
 ```
 
-- **Unit tests (67):** the shared packages and contracts. Gateway: client-IP trust, the session
-  cache, revocation and fallbacks, routing. code-service: the save path, including the
+- **Automated tests (132):** the shared packages and contracts. Gateway: client-IP trust, the
+  session cache, revocation and fallbacks, routing, rate limits and the circuit breaker. code-service: the save path, including the
   mid-flush race and Redis outages, and event idempotency. contest-service: strikes,
-  submissions and disqualification. They run against real Redis and MongoDB, which CI provides.
-- **Smoke test (30 checks):** sign-up, the starter project event, saving and reading, sign-out,
+  submissions (one per participant, and those the server submits itself) and disqualification. They run against real Redis and MongoDB, which CI provides.
+- **Smoke test (48 checks):** sign-up, the starter project event, saving and reading, sign-out,
   a contest (strike → submit), and ban → disqualification → unban.
 - **CI** (GitHub Actions) runs all of the above on every PR, plus the frontend build.
 
@@ -224,6 +224,9 @@ is in the shared group in `render.yaml`, and the gateway won't start if the two 
   identity-service's `EMAIL_PASSWORD_AUTH` is set, as docker compose does for local development
   and the smoke and load tests. The accounts made with it were removed by
   `identity-service/src/scripts/delete-password-accounts.ts` (dry run by default).
+- **Contests haven't been load-tested on the real hosting.** The k6 runs above predate rooms,
+  heartbeats and submissions. If a browser never submits, the server submits the last saved code,
+  which can be up to a minute old. See ADR 0012.
 - **Two roles only** (user, admin). Admins are promoted in the app; the owners in
   identity-service's `ADMIN_EMAILS` are always admins. See ADR 0013.
 

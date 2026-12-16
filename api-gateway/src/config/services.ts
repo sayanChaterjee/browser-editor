@@ -7,6 +7,8 @@ import { LEGACY_USER_HEADERS, USER_TOKEN_HEADER } from '@ceditor/common';
 import { ServiceConfig } from '../types/index';
 import { userTokenFor } from './userToken';
 
+const BREAKER_RESET_MS = 10_000;
+
 class ServiceProxy {
   private static readonly serviceConfigs: ServiceConfig[] = [
     {
@@ -85,12 +87,20 @@ class ServiceProxy {
             proxyReq.setHeader('x-internal-secret', internalSecret);
           }
 
+          // Better Auth's own rate limits count by this address (identity-service trusts it only
+          // next to the internal secret); without it every user would share one count
+          if (service.name === 'identity-service' && req.clientIp) {
+            proxyReq.setHeader('x-client-ip', req.clientIp);
+          }
+
           // Forward cookies from client to auth service
           if (req.headers.cookie) {
             proxyReq.setHeader('cookie', req.headers.cookie);
           }
         },
         proxyRes: (proxyRes, req: any, res: any) => {
+          // Already answered (the breaker gave up waiting): nothing left to add headers to
+          if (res.headersSent) return;
           // CRITICAL: Forward Set-Cookie headers from auth service to client
           // This is essential for OAuth session cookies to work
           const setCookieHeaders = proxyRes.headers['set-cookie'];
@@ -104,7 +114,14 @@ class ServiceProxy {
 
   private static handleProxyError(err: Error, req: any, res: any): void {
     logger.error(`Proxy error for ${req.path}:`, err);
+    // Tells the circuit breaker this request failed, although it gets a (503) response
+    res.locals.upstreamError = err;
 
+    // The service broke off mid-response: cut ours too, so it isn't taken for complete
+    if (res.headersSent) {
+      res.destroy();
+      return;
+    }
     res.status(503).json({
       message: 'Service unavailable',
       status: 503,
@@ -123,7 +140,9 @@ class ServiceProxy {
           return new Promise((resolve, reject) => {
             const onEnd = () => {
               cleanup();
-              resolve(true);
+              // handleProxyError has answered already, but the breaker has to count the failure
+              if (res.locals.upstreamError) reject(res.locals.upstreamError);
+              else resolve(true);
             };
 
             const onError = (err: Error) => {
@@ -151,22 +170,20 @@ class ServiceProxy {
         {
           timeout: service.timeout || 5000,
           errorThresholdPercentage: 50,
-          resetTimeout: 30000,
+          // A single failed request isn't an outage: at least this many in 10 s before it opens
+          volumeThreshold: 10,
+          // How long requests fail fast before one is let through to try the service again
+          resetTimeout: BREAKER_RESET_MS,
         }
       );
 
       breaker.fallback((req: Request, res: Response) => {
-        logger.warn(`Circuit breaker tripped for ${service.name}. Returning fallback.`);
+        // Runs after every failure; handleProxyError has usually answered already
+        if (res.headersSent) return;
+        logger.warn(`${service.name} timed out or its circuit breaker is open; answering 503`);
 
-        if (service.name === 'code-service') {
-          return res.status(200).json({
-            message: "Service Temporarily Degraded",
-            projects: [],
-            status: "fallback"
-          });
-        }
-
-        return res.status(503).json({
+        // Always an error: a save that didn't happen must not look like one that did
+        return res.status(503).set('Retry-After', String(BREAKER_RESET_MS / 1000)).json({
           message: `Service ${service.name} is temporarily unavailable. Please try again later.`,
           status: 503
         });

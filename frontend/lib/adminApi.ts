@@ -21,6 +21,8 @@ export interface Submission {
     js: string;
     timeLeft: number;
     timeTaken?: number;
+    // Submitted by the server from the last saved code, not by the user
+    auto?: boolean;
     warningCount?: number;
     // Set while the user is banned
     disqualified?: boolean;
@@ -172,15 +174,6 @@ export async function fetchAllContests(): Promise<Contest[]> {
     const res = await fetch(`${BASE}/api/v1/contest/all`, { credentials: 'include' });
     if (!res.ok) {
         throw await errorFrom(res, `Failed to fetch contests: ${res.status}`);
-    }
-    return res.json();
-}
-
-export async function fetchActiveContest(): Promise<Contest | null> {
-    const res = await fetch(`${BASE}/api/v1/contest/active`, { credentials: 'include' });
-    if (!res.ok) {
-        if (res.status === 404) return null;
-        throw await errorFrom(res, `Failed to fetch active contest: ${res.status}`);
     }
     return res.json();
 }

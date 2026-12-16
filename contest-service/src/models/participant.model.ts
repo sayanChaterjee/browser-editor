@@ -7,7 +7,11 @@ export interface IParticipant {
   userId: string;
   joinedAt: Date;
   projectId: string | null;
+  // When they started working (the project was linked); time taken is measured from here
+  startedAt?: Date | null;
   submittedAt: Date | null;
+  // Banned (user.banned.v1): an entry submitted for them later is disqualified too
+  disqualified?: boolean;
 }
 
 const ParticipantSchema = new Schema<IParticipant>({
@@ -15,7 +19,9 @@ const ParticipantSchema = new Schema<IParticipant>({
   userId: { type: String, required: true },
   joinedAt: { type: Date, required: true },
   projectId: { type: String, default: null },
+  startedAt: { type: Date, default: null },
   submittedAt: { type: Date, default: null },
+  disqualified: { type: Boolean, default: false },
 }, { versionKey: false });
 
 ParticipantSchema.index({ contestId: 1, userId: 1 }, { unique: true });

@@ -18,6 +18,8 @@ interface PreviewFrameProps {
   title: string;
   /** Never add allow-same-origin: with allow-scripts it would let the user's code run as this app */
   sandbox: string;
+  /** In a contest: no requests to other servers from the page's code (policy in next.config.ts) */
+  contest?: boolean;
   className?: string;
 }
 
@@ -25,7 +27,7 @@ interface PreviewFrameProps {
  * A sandboxed iframe showing `html`. The frame page asks for its document once loaded
  * (PREVIEW_READY) and gets it back in a message.
  */
-export default function PreviewFrame({ html, title, sandbox, className }: PreviewFrameProps) {
+export default function PreviewFrame({ html, title, sandbox, contest, className }: PreviewFrameProps) {
   const frameRef = useRef<HTMLIFrameElement>(null);
   const htmlRef = useRef(html);
   useEffect(() => {
@@ -47,7 +49,7 @@ export default function PreviewFrame({ html, title, sandbox, className }: Previe
     <iframe
       key={hash(html)}
       ref={frameRef}
-      src={PREVIEW_FRAME_URL}
+      src={contest ? `${PREVIEW_FRAME_URL}?contest=1` : PREVIEW_FRAME_URL}
       sandbox={sandbox}
       title={title}
       className={className}
