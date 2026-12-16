@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { FolderOpen, Plus, Save, Trophy } from "lucide-react";
 import Workbench, { type Code } from "./Workbench";
+import SaveFailed from "./SaveFailed";
 import CreateProjectModal from "./CreateProjectModal";
 import { useEditorPersistence } from "../../hooks/useEditorPersistence";
 import { useProjectManager } from "../../hooks/useProjectManager";
@@ -23,7 +24,7 @@ export default function PracticeWorkspace() {
     html, setHtml, css, setCss, js, setJs,
     projectName, projectId, projects,
     showCreateModal, setShowCreateModal, isCreatingProject, isModalCancelable, setIsModalCancelable,
-    handleCreateProject, saveCode, isLoading, loadingMessage,
+    handleCreateProject, saveCode, autosaveFailed, isLoading, loadingMessage,
   } = useProjectManager({
     onLogout: async () => {
       await signOutCompletely();
@@ -111,7 +112,9 @@ export default function PracticeWorkspace() {
         onChange={setCode}
         toolbar={
           <div className="flex h-11 items-center gap-2 border-b border-border px-3">
-            <span className="text-[13px] text-subtle-foreground">Changes save automatically</span>
+            <span role="status" className="min-w-0 truncate text-[13px] text-subtle-foreground">
+              {autosaveFailed ? <SaveFailed /> : "Changes save automatically"}
+            </span>
             <Button size="sm" variant="secondary" className="ml-auto" onClick={save} disabled={saving}>
               {saving ? <Spinner className="size-4" /> : <Save />} {saving ? "Saving…" : "Save"}
             </Button>

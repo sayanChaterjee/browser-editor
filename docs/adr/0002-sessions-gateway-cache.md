@@ -1,6 +1,6 @@
 # 0002: Server-side sessions, validated at the gateway through a Redis cache
 
-**Status:** accepted (Session 3)
+**Status:** accepted (Session 3; in-memory fallback added later)
 
 ## Context
 Better Auth keeps sessions in MongoDB. The gateway validated every API request by calling
@@ -29,7 +29,8 @@ gateway returns 503, not 401, so an outage doesn't sign users out.
 - A first attempt with a fixed 60 s TTL caused a cache stampede (all entries expiring
   together); fixed by the longer jittered TTL. See `loadtest/results/v3.md`.
 - Session changes that bypass the revocation paths are visible within 5 minutes at worst.
-- Without Redis, every request is checked at identity-service again, which can't keep up at
-  load: the failure test measured 1–10% 503s during a Redis outage
-  (`loadtest/results/chaos.md`). A per-instance in-memory cache would soften this, but it can't
-  be revoked remotely, so it was not added.
+- Without Redis, each gateway instance caches sessions in its own memory for at most 30 s
+  (`api-gateway/src/middlewares/memorySessionCache.ts`). Other services can't clear that copy, so
+  a ban made during the outage can take up to 30 s to apply; sign-out is immediate. This was
+  added after the failure test, in which every request went back to identity-service and 1–10%
+  got a 503 (`loadtest/results/chaos.md`); that test hasn't been repeated since.

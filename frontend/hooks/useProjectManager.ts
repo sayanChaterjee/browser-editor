@@ -41,6 +41,10 @@ async function fetchProjectList(waitForStarterProject: boolean, onWaiting: () =>
     return res;
 }
 
+// Autosave: this long after the last edit, or after a save that failed
+const AUTOSAVE_MS = 1_500;
+const AUTOSAVE_RETRY_MS = 5_000;
+
 interface UseProjectManagerProps {
     onLogout: () => void;
     showToast?: (message: string, type: "success" | "error" | "warning" | "info") => void;
@@ -248,13 +252,14 @@ export function useProjectManager({
         initData();
     }, [router, requestedProjectId]);
 
+    // The last failed autosave: a new object each time, so the effect below runs again and retries
+    const [failedSync, setFailedSync] = useState<{ projectId: string } | null>(null);
+    const unsynced = html !== lastSyncedHtml || css !== lastSyncedCss || js !== lastSyncedJs;
+    const autosaveFailed = unsynced && !!failedSync && failedSync.projectId === projectId;
+
     // Fragment-Based Auto-Sync Logic (Write-Behind)
     useEffect(() => {
-        if (!projectId || isLoading) return;
-
-        if (html === lastSyncedHtml && css === lastSyncedCss && js === lastSyncedJs) {
-            return;
-        }
+        if (!projectId || isLoading || !unsynced) return;
 
         const syncDebounce = setTimeout(async () => {
             const payload: { html?: string; css?: string; js?: string } = {};
@@ -275,19 +280,20 @@ export function useProjectManager({
                     }
                 );
 
-                if (res.ok) {
-                    setLastSyncedHtml(html);
-                    setLastSyncedCss(css);
-                    setLastSyncedJs(js);
-                    console.log("Auto-sync: Successfully updated fragments.");
-                }
+                if (!res.ok) throw new Error(`Server answered ${res.status}`);
+                setLastSyncedHtml(html);
+                setLastSyncedCss(css);
+                setLastSyncedJs(js);
+                setFailedSync(null);
+                console.log("Auto-sync: Successfully updated fragments.");
             } catch (err) {
                 console.error("Auto-sync failed:", err);
+                setFailedSync({ projectId });
             }
-        }, 1500);
+        }, autosaveFailed ? AUTOSAVE_RETRY_MS : AUTOSAVE_MS);
 
         return () => clearTimeout(syncDebounce);
-    }, [html, css, js, projectId, isLoading, lastSyncedHtml, lastSyncedCss, lastSyncedJs]);
+    }, [html, css, js, projectId, isLoading, lastSyncedHtml, lastSyncedCss, lastSyncedJs, unsynced, failedSync, autosaveFailed]);
 
     const handleCreateProject = async (name: string) => {
         // Check for duplicate project name
@@ -366,6 +372,10 @@ export function useProjectManager({
                 const data = await res.json();
                 const project_id = data._id || data.id;
                 if (project_id) setProjectId(project_id);
+                setLastSyncedHtml(currentData.html);
+                setLastSyncedCss(currentData.css);
+                setLastSyncedJs(currentData.js);
+                setFailedSync(null);
                 notify("Code saved successfully!", "success");
             } else {
                 throw new Error("Save failed");
@@ -394,6 +404,7 @@ export function useProjectManager({
         setIsModalCancelable,
         handleCreateProject,
         saveCode,
+        autosaveFailed,
         isLoading,
         loadingMessage,
     };
