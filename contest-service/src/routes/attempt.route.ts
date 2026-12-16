@@ -6,6 +6,7 @@ import { recordActivity } from '../domain/activity';
 import { ContestError } from '../domain/contests';
 import { replayFor, saveSnapshot, snapshotCode } from '../domain/replay';
 import { outboxRelay, publishContestEvent } from '../events/publisher';
+import Contest from '../models/contest.model';
 import Submission from '../models/submission.model';
 import logger from '../config/logger';
 import { heartbeatsRecorded, strikesRecorded, submissionFlags, submissionsCreated } from '../config/metrics';
@@ -100,7 +101,9 @@ attemptRouter.post('/strikes/:projectId', async (req: Request, res: Response): P
 // GET /admin/submissions/:userId - Every submission of a user (admin dashboard)
 attemptRouter.get('/admin/submissions/:userId', requireAdmin, async (req: Request, res: Response) => {
   const submissions = await Submission.find({ userId: req.params.userId }).sort({ createdAt: -1 });
-  res.json(submissions);
+  // The preview shows an entry under its contest's rule on outside files
+  const allowing = new Set((await Contest.distinct('_id', { allowExternalFiles: true })).map(String));
+  res.json(submissions.map((s) => ({ ...s.toObject(), allowExternalFiles: allowing.has(String(s.contestId)) })));
 });
 
 // Turns ContestError into its status (404s for unknown submissions or snapshots)

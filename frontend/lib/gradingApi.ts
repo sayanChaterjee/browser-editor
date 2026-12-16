@@ -41,7 +41,7 @@ export interface JudgingEntry {
 }
 
 export interface Judging {
-    contest: { _id: string; title: string; rules: string; resultsPublished: boolean };
+    contest: { _id: string; title: string; rules: string; resultsPublished: boolean; maxStrikes: number; allowExternalFiles: boolean };
     target: { imageUrl: string; html: string; css: string; js: string };
     rubric: Criterion[];
     judgesPerEntry: number;

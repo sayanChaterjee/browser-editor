@@ -137,7 +137,7 @@ export default function ContestEntries({ contest, users, onBack }: { contest: Co
     }
   };
 
-  if (opened) return <EntryView contestId={contest._id} entry={opened} onBack={() => setOpened(null)} />;
+  if (opened) return <EntryView contest={contest} entry={opened} onBack={() => setOpened(null)} />;
 
   const submitted = entries.filter(FILTERS.submitted.test).length;
 
@@ -231,8 +231,8 @@ export default function ContestEntries({ contest, users, onBack }: { contest: Co
                   <td className="py-2.5 pr-4 tabular-nums text-foreground">{e.rank ?? '—'}</td>
                   <td className="py-2.5 pr-4 tabular-nums text-foreground">{e.score ?? '—'}</td>
                   <td className="py-2.5 pr-4 tabular-nums text-foreground">{e.timeTaken === null ? '—' : duration(e.timeTaken)}</td>
-                  <td className={cn('py-2.5 pr-4 tabular-nums', e.strikes >= 3 ? 'text-destructive' : e.strikes ? 'text-warning' : 'text-muted-foreground')}>
-                    {e.strikes} / 4
+                  <td className={cn('py-2.5 pr-4 tabular-nums', e.strikes >= contest.maxStrikes - 1 && e.strikes ? 'text-destructive' : e.strikes ? 'text-warning' : 'text-muted-foreground')}>
+                    {e.strikes} / {contest.maxStrikes}
                   </td>
                   <td className="py-2.5 pr-4">
                     {e.flags.length ? (
@@ -266,7 +266,7 @@ export default function ContestEntries({ contest, users, onBack }: { contest: Co
 const VIEWS = { preview: 'Preview', html: 'HTML', css: 'CSS', js: 'JavaScript' } as const;
 type View = keyof typeof VIEWS;
 
-function EntryView({ contestId, entry, onBack }: { contestId: string; entry: ContestEntry; onBack: () => void }) {
+function EntryView({ contest, entry, onBack }: { contest: Contest; entry: ContestEntry; onBack: () => void }) {
   const [submission, setSubmission] = useState<Submission | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [view, setView] = useState<View>('preview');
@@ -274,13 +274,13 @@ function EntryView({ contestId, entry, onBack }: { contestId: string; entry: Con
 
   useEffect(() => {
     let cancelled = false;
-    fetchContestEntry(contestId, entry.submissionId!)
+    fetchContestEntry(contest._id, entry.submissionId!)
       .then((data) => !cancelled && setSubmission(data))
       .catch((err) => !cancelled && setError(messageOf(err, 'Could not load the entry')));
     return () => {
       cancelled = true;
     };
-  }, [contestId, entry.submissionId]);
+  }, [contest._id, entry.submissionId]);
 
   const name = entry.name ?? `User ${entry.userId.slice(-6)}`;
 
@@ -296,7 +296,7 @@ function EntryView({ contestId, entry, onBack }: { contestId: string; entry: Con
         </div>
         <StateBadges entry={entry} />
         <span className="text-[13px] tabular-nums text-muted-foreground">
-          {duration(entry.timeTaken ?? 0)} · {entry.strikes} / 4 strikes
+          {duration(entry.timeTaken ?? 0)} · {entry.strikes} / {contest.maxStrikes} strikes
         </span>
       </header>
 
@@ -331,7 +331,7 @@ function EntryView({ contestId, entry, onBack }: { contestId: string; entry: Con
               </div>
               <div className="min-h-0 flex-1 overflow-auto">
                 {view === 'preview' ? (
-                  <PreviewPanel html={submission.html} css={submission.css} js={submission.js} projectName={name} />
+                  <PreviewPanel html={submission.html} css={submission.css} js={submission.js} projectName={name} contest={contest} />
                 ) : submission[view] ? (
                   <pre className="p-4 font-mono text-[12px] leading-5 text-foreground">{submission[view]}</pre>
                 ) : (

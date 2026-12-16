@@ -34,6 +34,8 @@ export function summary(contest: IContest, now = new Date()) {
     endTime: contest.endTime.toISOString(),
     phase: phaseOf(contest, now),
     resultsPublished: !!contest.resultsPublishedAt,
+    maxStrikes: contest.maxStrikes,
+    allowExternalFiles: contest.allowExternalFiles,
   };
 }
 

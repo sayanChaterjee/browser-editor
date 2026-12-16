@@ -2,6 +2,11 @@
 
 import { useState, useRef, useEffect } from "react";
 import { isFromOwnFrame } from "@/lib/utils";
+import { releaseEscape } from "@/lib/keyboardLock";
+
+// Out of full screen this long is a strike. Escape leaves it in most browsers, and closes the
+// editor's own pop-ups too, so it happens by accident
+const FULLSCREEN_RETURN_MS = 10_000;
 
 interface SecurityProps {
     contestStarted: boolean;
@@ -30,6 +35,16 @@ export function useContestSecurity({
     const isQuittingRef = useRef(false);
     const ignoreNextBlur = useRef(false);
     const securityLoopRef = useRef<NodeJS.Timeout | null>(null);
+
+    // Out of full screen: when it becomes a strike (null while in full screen)
+    const [returnDeadline, setReturnDeadline] = useState<number | null>(null);
+    const returnTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+    const stopReturnTimer = () => {
+        if (returnTimerRef.current) clearTimeout(returnTimerRef.current);
+        returnTimerRef.current = null;
+        setReturnDeadline(null);
+    };
 
     const setStrikeCount = (count: number) => {
         strikesRef.current = count;
@@ -64,6 +79,7 @@ export function useContestSecurity({
         if (violationLock.current) return;
 
         violationLock.current = true;
+        stopReturnTimer(); // the warning takes over, with its own way back to full screen
         const newStrikes = strikesRef.current + 1;
         setStrikeCount(newStrikes);
 
@@ -102,10 +118,34 @@ export function useContestSecurity({
         ignoreNextBlur.current = val;
     };
 
+    const leftFullscreen = () => {
+        stopReturnTimer();
+        setReturnDeadline(Date.now() + FULLSCREEN_RETURN_MS);
+        returnTimerRef.current = setTimeout(() => {
+            stopReturnTimer();
+            if (!isQuittingRef.current && !document.fullscreenElement) violateRef.current();
+        }, FULLSCREEN_RETURN_MS);
+    };
+
     const violateRef = useRef(violate);
+    const leftFullscreenRef = useRef(leftFullscreen);
+    const stopReturnTimerRef = useRef(stopReturnTimer);
     useEffect(() => {
         violateRef.current = violate;
+        leftFullscreenRef.current = leftFullscreen;
+        stopReturnTimerRef.current = stopReturnTimer;
     });
+
+    useEffect(() => {
+        if (!contestStarted) return;
+        // Left while the contest was loading: no event will come for that
+        if (!document.fullscreenElement) leftFullscreenRef.current();
+        // Over for this page: nothing left to count, and Escape works as usual
+        return () => {
+            if (returnTimerRef.current) clearTimeout(returnTimerRef.current);
+            releaseEscape();
+        };
+    }, [contestStarted]);
 
     useEffect(() => {
         if (!contestStarted) return;
@@ -130,12 +170,6 @@ export function useContestSecurity({
 
         const handleKeyDown = (e: KeyboardEvent) => {
             if (isQuittingRef.current) return;
-            if (e.key === "Escape") {
-                e.preventDefault();
-                violate();
-                return false;
-            }
-
             const isMac = navigator.platform.toUpperCase().indexOf('MAC') >= 0;
             const ctrlKey = isMac ? e.metaKey : e.ctrlKey;
 
@@ -178,8 +212,10 @@ export function useContestSecurity({
 
         const handleFullscreenChange = () => {
             if (isQuittingRef.current) return;
-            if (!document.fullscreenElement && !violationLock.current && !showWarningModal) {
-                violate();
+            if (document.fullscreenElement) {
+                stopReturnTimerRef.current();
+            } else if (!violationLock.current && !showWarningModal) {
+                leftFullscreenRef.current();
             }
         };
 
@@ -222,6 +258,7 @@ export function useContestSecurity({
         setStrikeCount,
         violate,
         resumeContest,
+        returnDeadline,
         isQuittingRef,
         setIgnoreNextBlur,
     };

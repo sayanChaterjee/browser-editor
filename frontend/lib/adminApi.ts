@@ -26,6 +26,8 @@ export interface Submission {
     warningCount?: number;
     // Set while the user is banned
     disqualified?: boolean;
+    // Its contest's rule (only in a user's submission list)
+    allowExternalFiles?: boolean;
     // Review evidence from contest-service (absent on submissions made before it existed)
     signals?: SubmissionSignals | null;
     flags?: SubmissionFlag[];
@@ -121,7 +123,7 @@ export interface ReplayPoint {
 /** How a submission came about (contest-service domain/replay): no code, just the outline. */
 export interface Replay {
     submission: { _id: string; submittedAt: string; timeTaken: number; chars: number; flags: string[] };
-    contest: { title: string; startTime: string; endTime: string } | null;
+    contest: { title: string; startTime: string; endTime: string; allowExternalFiles: boolean } | null;
     timeline: ReplayPoint[];
     snapshots: { _id: string; at: string; chars: number }[];
 }
@@ -166,13 +168,16 @@ export interface Contest {
     html?: string;
     css?: string;
     js?: string;
+    // The strike that ends the contest for a participant
+    maxStrikes: number;
+    allowExternalFiles: boolean;
     status: 'pending' | 'active' | 'ended';
     createdAt: string;
     updatedAt: string;
 }
 
 /** What the contest form sends; an empty field is cleared. */
-export type ContestInput = Pick<Contest, 'title' | 'rules' | 'startTime' | 'endTime' | 'imageUrl' | 'html' | 'css' | 'js'>;
+export type ContestInput = Pick<Contest, 'title' | 'rules' | 'startTime' | 'endTime' | 'imageUrl' | 'html' | 'css' | 'js' | 'maxStrikes' | 'allowExternalFiles'>;
 
 /** Someone in a contest, with the numbers of their entry if they have one (no code). */
 export interface ContestEntry {

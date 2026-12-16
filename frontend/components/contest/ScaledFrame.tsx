@@ -11,10 +11,12 @@ interface Props {
   title: string;
   /** The screen width the page should believe it has, in px; shown smaller if there's no room */
   width: number;
+  /** For an entry (see PreviewFrame) */
+  contest?: { allowExternalFiles?: boolean };
 }
 
 /** A page rendered at a fixed screen width and scaled down to fit, so layouts stay comparable. */
-export default function ScaledFrame({ html, css, js, title, width }: Props) {
+export default function ScaledFrame({ html, css, js, title, width, contest }: Props) {
   const boxRef = useRef<HTMLDivElement>(null);
   const [box, setBox] = useState<{ width: number; height: number } | null>(null);
 
@@ -33,7 +35,7 @@ export default function ScaledFrame({ html, css, js, title, width }: Props) {
           className="absolute top-0 origin-top-left bg-white"
           style={{ width, height: box.height / scale, left: (box.width - width * scale) / 2, transform: `scale(${scale})` }}
         >
-          <PreviewFrame html={buildPreviewDocument({ html, css, js })} sandbox="allow-scripts" title={title} className="block h-full w-full border-none" />
+          <PreviewFrame html={buildPreviewDocument({ html, css, js })} sandbox="allow-scripts" contest={contest} title={title} className="block h-full w-full border-none" />
         </div>
       )}
     </div>

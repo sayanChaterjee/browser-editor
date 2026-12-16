@@ -253,7 +253,7 @@ export default function AdminDashboard() {
                     'text-sm font-medium tabular-nums',
                     !selectedActivity ? 'text-subtle-foreground' : strikes >= 3 ? 'text-destructive' : strikes > 0 ? 'text-warning' : 'text-foreground',
                   )}>
-                    {selectedActivity ? `${strikes} / 4` : '-'}
+                    {selectedActivity ? strikes : '-'}
                   </p>
                 </div>
                 <div className="text-right">
@@ -369,6 +369,7 @@ export default function AdminDashboard() {
                       html={selectedActivity.html}
                       css={selectedActivity.css}
                       js={selectedActivity.js}
+                      contest={'name' in selectedActivity ? undefined : selectedActivity}
                       projectName={('name' in selectedActivity && selectedActivity.name) || `Submission #${selectedActivity._id.slice(-6)}`}
                     />
                   </div>

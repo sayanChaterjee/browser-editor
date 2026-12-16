@@ -3,11 +3,11 @@ import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import mongoose from 'mongoose';
 import { publishContestEvent, type PublishContestEvent } from '../events/publisher';
-import Contest from '../models/contest.model';
+import Contest, { DEFAULT_MAX_STRIKES as MAX_STRIKES } from '../models/contest.model';
 import Participant from '../models/participant.model';
 import Submission from '../models/submission.model';
 import Attempt from '../models/attempt.model';
-import { createSubmission, MAX_STRIKES, recordStrike, setDisqualified, STRIKE_GRACE_MS, submitEntry } from './attempts';
+import { createSubmission, recordStrike, setDisqualified, STRIKE_GRACE_MS, submitEntry } from './attempts';
 import { submitMissingEntries } from './finalize';
 import { ContestError, SUBMIT_GRACE_MS } from './contests';
 import { saveSnapshot } from './replay';
@@ -356,4 +356,18 @@ test('a submission, its "submitted" mark and its event commit together', { skip 
   assert.ok((await Participant.findOne({ userId: 'quinn' }).lean())!.submittedAt);
   const saved = await mongoose.connection.db!.collection('outbox').findOne({ key: 'quinn', type: 'submission.created.v1' });
   assert.ok(saved);
+});
+
+test('each contest has its own strike limit', { skip }, async () => {
+  const [strict, lenient] = [await runningContest({ maxStrikes: 1 }), await runningContest({ maxStrikes: 6 })];
+  const [strictProject, lenientProject] = [newId(), newId()];
+  await enter(strict, 'quinn', strictProject);
+  await enter(lenient, 'quinn', lenientProject);
+  const endedAfter = async (projectId: string, strikes: number) => {
+    for (let i = 0; i < strikes; i++) await recordStrike('quinn', projectId, collector().publish);
+    return !!(await Attempt.findOne({ userId: 'quinn', projectId }))!.limitReachedAt;
+  };
+  assert.equal(await endedAfter(strictProject, 1), true);
+  assert.equal(await endedAfter(lenientProject, 5), false);
+  assert.equal(await endedAfter(lenientProject, 1), true);
 });

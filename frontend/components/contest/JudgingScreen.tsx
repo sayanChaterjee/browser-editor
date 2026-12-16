@@ -243,7 +243,7 @@ function EntryToGrade({ judging, entry, width, rubricReady, onDirty, onSaved }: 
             </PanelHeader>
             <div className="min-h-0 flex-1">
               {code ? (
-                <ScaledFrame key={run} html={code.html} css={code.css} js={code.js} title="Entry" width={width} />
+                <ScaledFrame key={run} html={code.html} css={code.css} js={code.js} title="Entry" width={width} contest={contest} />
               ) : (
                 <div className="flex h-full items-center justify-center">{!error && <Spinner className="size-5" />}</div>
               )}
@@ -267,7 +267,7 @@ function EntryToGrade({ judging, entry, width, rubricReady, onDirty, onSaved }: 
         <div className="border-b border-border px-4 py-3">
           <h2 className="truncate text-sm font-medium text-foreground">{nameOf(entry)}</h2>
           <p className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[12px] text-muted-foreground">
-            {duration(entry.timeTaken ?? 0)} · {entry.strikes} / 4 strikes
+            {duration(entry.timeTaken ?? 0)} · {entry.strikes} / {contest.maxStrikes} strikes
             {entry.auto && <Badge title="Submitted by the server from the last saved code">Auto</Badge>}
           </p>
           <p className="mt-1 text-[12px] text-subtle-foreground">

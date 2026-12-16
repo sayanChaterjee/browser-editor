@@ -35,7 +35,7 @@ export default function SecurityWarningModal({
           Strike {strikeCount} of {MAX_WARNINGS}
         </p>
         <p className="mt-3 text-sm leading-6 text-muted-foreground">
-          Switching tabs, leaving full screen or opening developer tools counts as a strike.
+          Switching tabs or windows, staying out of full screen or opening developer tools counts as a strike.
           {lastChance ? " One more ends your session." : " Reaching the limit ends your session."}
         </p>
         <div className="mt-4 flex gap-1">

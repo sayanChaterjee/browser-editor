@@ -32,7 +32,11 @@ evidence next to the code, not an automatic verdict.
 - **Evidence stays with admins.** The contestant's submit response leaves out signals, flags
   and the sketch, so they don't learn which signals they tripped.
 
-- **Strikes are enforced by the server.** The 4th strike ends the attempt: the editor has a minute
+- **Strikes are enforced by the server.** Each contest has a limit (4 by default, fixed once it has
+  started), so everyone plays by the same one. Switching tabs or windows counts at once, also when a
+  notification takes the focus. Leaving full screen counts after 10 seconds, and Escape alone doesn't:
+  it also closes the editor's pop-ups, so Chrome and Edge are asked to leave full screen only when it
+  is held (Keyboard Lock). The last strike ends the attempt: the editor has a minute
   to submit, and after that the entry is the code saved by then, whatever the browser sends.
 - **Time taken is measured by the server,** from opening the contest to submitting, so it can't be
   shortened to skip the heartbeat check.

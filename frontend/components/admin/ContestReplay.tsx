@@ -274,7 +274,7 @@ export default function ContestReplay({ submissionId, onClose }: { submissionId:
                 {!current ? (
                   <div className="flex h-full items-center justify-center"><Spinner className="size-5" /></div>
                 ) : tab === 'Preview' ? (
-                  <PreviewPanel html={current.html} css={current.css} js={current.js} projectName={`Snapshot ${selected + 1}`} />
+                  <PreviewPanel html={current.html} css={current.css} js={current.js} projectName={`Snapshot ${selected + 1}`} contest={replay.contest ?? {}} />
                 ) : (
                   <pre className="h-full overflow-auto bg-editor p-4 font-mono text-[12px] leading-5 text-foreground">
                     {tab === 'HTML' ? current.html : tab === 'CSS' ? current.css : current.js}

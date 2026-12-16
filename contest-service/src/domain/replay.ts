@@ -53,7 +53,7 @@ export async function replayFor(submissionId: string) {
     Attempt.findOne({ userId, projectId }).lean(),
     Snapshot.find({ userId, projectId, at: { $lte: submission.createdAt } }, { at: 1, chars: 1 }).sort({ at: 1 }).lean(),
     submission.contestId && isValidObjectId(submission.contestId)
-      ? Contest.findById(submission.contestId, { title: 1, startTime: 1, endTime: 1 }).lean()
+      ? Contest.findById(submission.contestId, { title: 1, startTime: 1, endTime: 1, allowExternalFiles: 1 }).lean()
       : null,
   ]);
 
@@ -68,7 +68,12 @@ export async function replayFor(submissionId: string) {
       flags: submission.flags ?? [],
     },
     contest: contest
-      ? { title: contest.title, startTime: contest.startTime.toISOString(), endTime: contest.endTime.toISOString() }
+      ? {
+        title: contest.title,
+        startTime: contest.startTime.toISOString(),
+        endTime: contest.endTime.toISOString(),
+        allowExternalFiles: contest.allowExternalFiles ?? false,
+      }
       : null,
     timeline: (attempt?.activity?.timeline ?? [])
       .filter((point) => point.at <= submission.createdAt)

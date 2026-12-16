@@ -7,6 +7,7 @@ import SaveFailed from "../editor/SaveFailed";
 import QuestionPanel from "../editor/QuestionPanel";
 import PanelHeader from "../editor/PanelHeader";
 import RulesText from "./RulesText";
+import FullscreenReturnModal from "./FullscreenReturnModal";
 import SecurityWarningModal from "../editor/SecurityWarningModal";
 import ConfirmModal from "../ui/ConfirmModal";
 import { Button } from "../ui/button";
@@ -19,9 +20,6 @@ import { getLocalProject } from "../../lib/indexedDB";
 import { INITIAL_CSS, INITIAL_HTML, INITIAL_JS } from "../../utils/constants";
 import { cn } from "@/lib/utils";
 
-// Matches MAX_STRIKES in contest-service (domain/attempts.ts), which enforces it
-const MAX_WARNINGS = 4;
-
 // Submitting: temporary failures are retried for this long. The server accepts entries until
 // 2 minutes after the end, and returns the stored one if a retry arrives twice.
 const SUBMIT_RETRY_MS = 105_000;
@@ -33,6 +31,9 @@ export interface ContestInfo {
   title: string;
   endTime: string;
   rules?: string;
+  /** The strike that ends the contest (contest-service enforces it) */
+  maxStrikes: number;
+  allowExternalFiles: boolean;
 }
 
 export type FinishReason = "submitted" | "time" | "strikes" | "failed";
@@ -138,7 +139,7 @@ export default function ContestWorkspace({ contest, projectId: linkedProject, cl
   });
   const finishingRef = useRef(false);
   const outOfStrikesRef = useRef(false);
-  // Submitting: shown on the button and, for time-up or the 4th strike, over the workspace
+  // Submitting: shown on the button and, for time-up or the last strike, over the workspace
   const [submitting, setSubmitting] = useState(false);
   const [submitRetrying, setSubmitRetrying] = useState(false);
 
@@ -147,9 +148,9 @@ export default function ContestWorkspace({ contest, projectId: linkedProject, cl
 
   const { timeLeft, setTimeLeft, startTimer, stopTimer, formatTime } = useContestTimer(0, () => finish("time"));
 
-  const { strikeCount, setStrikeCount, resumeContest, isQuittingRef, setIgnoreNextBlur } = useContestSecurity({
+  const { strikeCount, setStrikeCount, resumeContest, returnDeadline, isQuittingRef, setIgnoreNextBlur } = useContestSecurity({
     contestStarted: started,
-    maxWarnings: MAX_WARNINGS,
+    maxWarnings: contest.maxStrikes,
     onLogout: () => finish("strikes"),
     showWarningModal,
     setShowWarningModal,
@@ -196,7 +197,7 @@ export default function ContestWorkspace({ contest, projectId: linkedProject, cl
       setStarted(true);
       setLoading(false);
       // Reloaded after the last strike, before that attempt was submitted
-      if (strikes >= MAX_WARNINGS) outOfStrikesRef.current = true;
+      if (strikes >= contest.maxStrikes) outOfStrikesRef.current = true;
     };
 
     (async () => {
@@ -303,10 +304,11 @@ export default function ContestWorkspace({ contest, projectId: linkedProject, cl
           </div>
         </div>
       )}
+      {returnDeadline !== null && !submitting && <FullscreenReturnModal deadline={returnDeadline} onReturn={resumeContest} />}
       <SecurityWarningModal
         isVisible={showWarningModal}
         strikeCount={strikeCount}
-        MAX_WARNINGS={MAX_WARNINGS}
+        MAX_WARNINGS={contest.maxStrikes}
         onResume={resumeContest}
         onSubmit={askToSubmit}
       />
@@ -350,16 +352,16 @@ export default function ContestWorkspace({ contest, projectId: linkedProject, cl
             title="Anti-cheat strikes"
           >
             <ShieldAlert className="size-3.5" />
-            {strikeCount}/{MAX_WARNINGS}
+            {strikeCount}/{contest.maxStrikes}
           </span>
         </div>
       </div>
 
       <Workbench
-        className={cn("h-[calc(100vh-104px)]", showWarningModal && "pointer-events-none blur-sm")}
+        className={cn("h-[calc(100vh-104px)]", (showWarningModal || returnDeadline !== null) && "pointer-events-none blur-sm")}
         code={code}
         onChange={setCode}
-        contest={{ onInsert: (chars, kind) => (kind === "pasted" ? activity.recordPasted(chars) : activity.recordTyped(chars)) }}
+        contest={{ allowExternalFiles: contest.allowExternalFiles, onInsert: (chars, kind) => (kind === "pasted" ? activity.recordPasted(chars) : activity.recordTyped(chars)) }}
         toolbar={
           <div className="flex h-11 items-center gap-2 border-b border-border px-3">
             <Button size="sm" variant="ghost" onClick={() => setPanel((p) => (p === "question" ? null : "question"))}>

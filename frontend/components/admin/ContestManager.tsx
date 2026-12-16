@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Contest, User, fetchAllContests, createContest, updateContest, updateContestStatus, deleteContest } from '@/lib/adminApi';
+import DeleteContestModal from '@/components/admin/DeleteContestModal';
 import ContestEntries from '@/components/admin/ContestEntries';
 import PreviewPanel from '@/components/admin/PreviewPanel';
 import { EyeOff, ImageIcon, Pencil, Send, Square, Trash2, Trophy, Users } from 'lucide-react';
@@ -25,9 +26,12 @@ export default function ContestManager({ users }: { users: User[] }) {
   const [html, setHtml] = useState('');
   const [css, setCss] = useState('');
   const [js, setJs] = useState('');
+  const [maxStrikes, setMaxStrikes] = useState('4');
+  const [allowExternalFiles, setAllowExternalFiles] = useState(false);
   const [submitLoading, setSubmitLoading] = useState(false);
   const [editMode, setEditMode] = useState(false);
   const [editContestId, setEditContestId] = useState<string | null>(null);
+  const [deleting, setDeleting] = useState<Contest | null>(null);
 
   const loadContests = async () => {
     try {
@@ -66,6 +70,8 @@ export default function ContestManager({ users }: { users: User[] }) {
         html,
         css,
         js,
+        maxStrikes: Number(maxStrikes),
+        allowExternalFiles,
       };
       if (editMode && editContestId) {
         await updateContest(editContestId, contest);
@@ -92,6 +98,8 @@ export default function ContestManager({ users }: { users: User[] }) {
     setHtml('');
     setCss('');
     setJs('');
+    setMaxStrikes('4');
+    setAllowExternalFiles(false);
     setEditMode(false);
     setEditContestId(null);
   };
@@ -115,6 +123,8 @@ export default function ContestManager({ users }: { users: User[] }) {
     setHtml(contest.html || '');
     setCss(contest.css || '');
     setJs(contest.js || '');
+    setMaxStrikes(String(contest.maxStrikes ?? 4));
+    setAllowExternalFiles(contest.allowExternalFiles ?? false);
     
     // Scroll to top
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -131,15 +141,14 @@ export default function ContestManager({ users }: { users: User[] }) {
   };
 
   const handleDelete = async (id: string) => {
-    if (!window.confirm('Are you sure you want to delete this contest? Its entry list and export go with it, and this cannot be undone.')) return;
-    try {
-      setError(null);
-      await deleteContest(id);
-      await loadContests();
-    } catch (err) {
-      setError((err instanceof Error && err.message) || 'Failed to delete contest');
-    }
+    await deleteContest(id);
+    setDeleting(null);
+    if (editContestId === id) resetForm();
+    await loadContests();
   };
+
+  const editing = contests.find((c) => c._id === editContestId);
+  const strikesFixed = !!editing && ['live', 'ended'].includes(phaseOf(editing));
 
   if (loading) {
     return (
@@ -156,6 +165,7 @@ export default function ContestManager({ users }: { users: User[] }) {
 
   return (
     <div className="flex w-full flex-1 flex-col overflow-y-auto">
+      {deleting && <DeleteContestModal contest={deleting} onCancel={() => setDeleting(null)} onDelete={() => handleDelete(deleting._id)} />}
       <header className="flex h-16 shrink-0 items-center border-b border-border px-6">
         <div>
           <h2 className="text-base font-semibold tracking-tight text-foreground">Contests</h2>
@@ -200,6 +210,25 @@ export default function ContestManager({ users }: { users: User[] }) {
                   />
                   <p id="contest-rules-hint" className="mt-1 text-[12px] text-subtle-foreground">
                     Plain text. Students can read it before the start, so don&apos;t describe the target here.
+                  </p>
+                </div>
+                <div>
+                  <Label htmlFor="contest-strikes">Strike limit</Label>
+                  <Input id="contest-strikes" type="number" required min={1} max={20} step={1} className="mt-1.5" disabled={strikesFixed} value={maxStrikes} onChange={(e) => setMaxStrikes(e.target.value)} />
+                  <p className="mt-1 text-[12px] text-subtle-foreground">
+                    {strikesFixed ? 'Fixed: the contest has started.' : 'This strike ends the contest for a student. It can\'t change after the start.'}
+                  </p>
+                </div>
+                <div>
+                  <Label htmlFor="contest-external">Files from other sites</Label>
+                  <label className="mt-1.5 flex h-10 items-center gap-2 text-sm text-foreground">
+                    <input id="contest-external" type="checkbox" className="size-4 accent-foreground" checked={allowExternalFiles} onChange={(e) => setAllowExternalFiles(e.target.checked)} />
+                    Allow in entries
+                  </label>
+                  <p className="mt-1 text-[12px] text-subtle-foreground">
+                    {allowExternalFiles
+                      ? 'CDN libraries, web fonts and images load, so an entry could also load outside help, or change after it is submitted.'
+                      : 'CDN libraries, web fonts and images don\'t load in entries. Pick a target that can be built without them.'}
                   </p>
                 </div>
                 <div className="col-span-2">
@@ -309,7 +338,7 @@ export default function ContestManager({ users }: { users: User[] }) {
                     <Button size="icon" variant="ghost" aria-label={`Edit ${c.title}`} title="Edit" onClick={() => handleEditClick(c)}>
                       <Pencil />
                     </Button>
-                    <Button size="icon" variant="ghost" aria-label={`Delete ${c.title}`} title="Delete" className="hover:text-destructive" onClick={() => handleDelete(c._id)}>
+                    <Button size="icon" variant="ghost" aria-label={`Delete ${c.title}`} title="Delete" className="hover:text-destructive" disabled={phaseOf(c) === 'live'} onClick={() => setDeleting(c)}>
                       <Trash2 />
                     </Button>
                   </div>

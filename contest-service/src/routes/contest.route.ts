@@ -4,8 +4,9 @@ import { requireAdmin, requireUser } from '../middlewares/userContext.middleware
 import Contest from '../models/contest.model';
 import { z } from 'zod';
 import logger from '../config/logger';
-import { ContestError, join, listForUser, liveContest, question, room, setProject, summary } from '../domain/contests';
+import { ContestError, join, listForUser, liveContest, phaseOf, question, room, setProject, summary } from '../domain/contests';
 import { gradingOf, judgingEntry, judgingOf, publishResults, resultsFor, saveScore, setGrading } from '../domain/grading';
+import { deleteContest } from '../domain/deletion';
 import { entriesCsv, entriesOf, entryOf } from '../domain/entries';
 
 const contestRouter = Router();
@@ -22,6 +23,8 @@ const createContestSchema = z.object({
     html: z.string().optional(),
     css: z.string().optional(),
     js: z.string().optional(),
+    maxStrikes: z.number().int('The strike limit must be a whole number').min(1, 'The strike limit must be at least 1').max(20, 'The strike limit can be at most 20').optional(),
+    allowExternalFiles: z.boolean().optional(),
 }).refine((c) => Date.parse(c.endTime) > Date.parse(c.startTime), { message: 'The end must be after the start', path: ['endTime'] });
 
 const updateStatusSchema = z.object({
@@ -172,6 +175,8 @@ contestRouter.post('/', requireAdmin, async (req: Request, res: Response): Promi
             html: data.html,
             css: data.css,
             js: data.js,
+            maxStrikes: data.maxStrikes,
+            allowExternalFiles: data.allowExternalFiles,
             status: 'pending' // default
         });
         res.status(201).json(newContest);
@@ -216,6 +221,16 @@ contestRouter.put('/:id', requireAdmin, async (req: Request, res: Response): Pro
         const { id } = req.params;
         const data = createContestSchema.parse(req.body);
 
+        const current = await Contest.findById(id);
+        if (!current) {
+            return res.status(404).json({ message: 'Contest not found' });
+        }
+        // Everyone plays by the limit they started with
+        const started = ['live', 'ended'].includes(phaseOf(current));
+        if (started && data.maxStrikes !== undefined && data.maxStrikes !== current.maxStrikes) {
+            return res.status(409).json({ message: 'The strike limit can\'t change once the contest has started' });
+        }
+
         const contest = await Contest.findByIdAndUpdate(
             id,
             {
@@ -228,6 +243,9 @@ contestRouter.put('/:id', requireAdmin, async (req: Request, res: Response): Pro
                 html: data.html ?? '',
                 css: data.css ?? '',
                 js: data.js ?? '',
+                // These two stay as they are when left out
+                maxStrikes: data.maxStrikes,
+                allowExternalFiles: data.allowExternalFiles,
             },
             { new: true }
         );
@@ -246,21 +264,11 @@ contestRouter.put('/:id', requireAdmin, async (req: Request, res: Response): Pro
     }
 });
 
-// DELETE /contest/:id - Delete a contest (Admin)
-contestRouter.delete('/:id', requireAdmin, async (req: Request, res: Response): Promise<any> => {
-    try {
-        const { id } = req.params;
-        const contest = await Contest.findByIdAndDelete(id);
-
-        if (!contest) {
-            return res.status(404).json({ message: 'Contest not found' });
-        }
-
-        res.json({ message: 'Contest deleted successfully' });
-    } catch (error) {
-        logger.error(`[DELETE /api/v1/contest/${req.params.id}] Error:`, error);
-        res.status(500).json({ message: 'Server error' });
-    }
-});
+// DELETE /contest/:id - Delete a contest and everything recorded in it, unless it is live (Admin)
+contestRouter.delete('/:id', requireAdmin, forContest(async (id, req) => {
+    const deleted = await deleteContest(id);
+    logger.info(`Contest ${id} deleted by ${req.userContext!.id}: ${JSON.stringify(deleted)}`);
+    return { message: 'Contest deleted successfully', deleted };
+}));
 
 export { contestRouter };
