@@ -1,7 +1,8 @@
 import Link from "next/link";
+import { SITE_NAME } from "@/lib/site";
 import { cn } from "@/lib/utils";
 
-/** CEditor mark: an angle bracket pair in a rounded square. */
+/** The mark: an angle bracket pair in a rounded square. */
 export function LogoMark({ className }: { className?: string }) {
   return (
     <svg viewBox="0 0 24 24" aria-hidden="true" className={cn("size-6", className)}>
@@ -22,7 +23,7 @@ export function Logo({ href = "/", className }: { href?: string; className?: str
   return (
     <Link href={href} className={cn("flex items-center gap-2 text-foreground", className)}>
       <LogoMark />
-      <span className="text-[15px] font-semibold tracking-tight">CEditor</span>
+      <span className="text-[15px] font-semibold tracking-tight">{SITE_NAME}</span>
     </Link>
   );
 }

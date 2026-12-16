@@ -32,6 +32,7 @@ export function middleware(request: NextRequest, event: NextFetchEvent) {
 
   const isPublicPath =
     pathname === '/' ||
+    pathname.startsWith('/opengraph-image') || // fetched by the sites a link is shared on
     pathname === '/login' ||
     pathname === '/register';
 
@@ -42,7 +43,7 @@ export function middleware(request: NextRequest, event: NextFetchEvent) {
   }
 
   // Redirect to editor if has session and on public auth pages
-  if (sessionToken && isPublicPath && pathname !== '/') {
+  if (sessionToken && (pathname === '/login' || pathname === '/register')) {
     console.log('[Middleware] Has session, redirecting to editor from:', pathname);
     return NextResponse.redirect(new URL('/practice', request.url));
   }
