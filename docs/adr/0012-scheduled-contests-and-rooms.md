@@ -16,7 +16,13 @@ whenever they liked; the timer ran to the end time. Nothing marked who was takin
   project and when they submitted. `GET /contest/:id/room` returns the schedule, the server's
   clock (so the countdown is right whatever the user's clock says) and how many have joined.
 - **The question is held back** (`GET /contest/:id/question`) until the start, and only for
-  participants. The contest list never includes it.
+  participants. The contest list never includes it. If the contest has an image, participants get
+  only the image: the target's code stays on the server, where it is still compared with entries
+  (`matches-target`). Without an image the code has to be sent, since the browser renders it.
+- **Rules** are plain text per contest, readable before joining and during the contest.
+- **The entry list** (`GET /contest/:id/entries`, admins only) has everyone who joined, with or
+  without an entry. contest-service stores the name and email from the signed user token when
+  someone joins, so the list and its CSV need no call to identity-service.
 - **One contest project per participant.** `PUT /contest/:id/project` links it; the first link
   wins, so a second tab or a retry gets the same project.
 - **Submissions name their contest** and must arrive while it is live, or within two minutes
@@ -39,4 +45,9 @@ whenever they liked; the timer ran to the end time. Nothing marked who was takin
 ## Consequences
 - The target can't be studied before the start, and late or non-participant submissions are
   refused by the server, not just hidden by the page.
+- contest-service holds names and emails of participants, as they were when they last joined.
+  People who joined before this was stored have none: the admin page fills them in from the user
+  list, the CSV leaves them empty.
+- The CSV contains names users chose themselves, so cells that a spreadsheet would run as a
+  formula are prefixed with an apostrophe.
 - The waiting room's count is "joined", not "online now".

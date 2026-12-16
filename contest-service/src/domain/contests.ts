@@ -76,7 +76,7 @@ export async function room(contestId: string, userId: string, now = new Date()) 
   ]);
   const attempt = me?.projectId ? await Attempt.findOne({ userId, projectId: me.projectId }, { strikeCount: 1 }).lean() : null;
   return {
-    contest: summary(contest, now),
+    contest: { ...summary(contest, now), rules: contest.rules ?? '' },
     // Lets the browser correct its countdown for a wrong local clock
     serverTime: now.toISOString(),
     participants,
@@ -91,13 +91,20 @@ export async function room(contestId: string, userId: string, now = new Date()) 
   };
 }
 
-/** Enter the room. Allowed until the contest ends; joining again changes nothing. */
-export async function join(contestId: string, userId: string, now = new Date()) {
+/** Who is joining: from the signed user token, never from the request body. */
+export interface Person {
+  id: string;
+  name: string;
+  email: string;
+}
+
+/** Enter the room. Allowed until the contest ends; joining again only refreshes the name and email. */
+export async function join(contestId: string, { id: userId, name, email }: Person, now = new Date()) {
   const contest = await published(contestId);
   if (phaseOf(contest, now) === 'ended') throw new ContestError(409, 'This contest has ended');
   await Participant.updateOne(
     { contestId, userId },
-    { $setOnInsert: { joinedAt: now, projectId: null, submittedAt: null } },
+    { $set: { name, email }, $setOnInsert: { joinedAt: now, projectId: null, submittedAt: null } },
     { upsert: true },
   );
   return room(contestId, userId, now);
@@ -109,12 +116,16 @@ async function participant(contestId: string, userId: string): Promise<IParticip
   return me;
 }
 
-/** The target to build: only for participants, and only once the contest has started. */
+/**
+ * The target to build: only for participants, and only once the contest has started. With an
+ * image, that is all they get: sending the target's code too would hand out the solution.
+ */
 export async function question(contestId: string, userId: string, now = new Date()) {
   const contest = await published(contestId);
   if (phaseOf(contest, now) === 'upcoming') throw new ContestError(403, 'The contest has not started yet');
   await participant(contestId, userId);
-  return { imageUrl: contest.imageUrl ?? '', html: contest.html ?? '', css: contest.css ?? '', js: contest.js ?? '' };
+  if (contest.imageUrl) return { imageUrl: contest.imageUrl, html: '', css: '', js: '' };
+  return { imageUrl: '', html: contest.html ?? '', css: contest.css ?? '', js: contest.js ?? '' };
 }
 
 /**

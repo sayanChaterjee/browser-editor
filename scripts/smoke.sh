@@ -132,7 +132,7 @@ if [[ "$STATUS" == 200 && "$(jq -r '.isAdmin' <<<"$BODY")" == "true" ]]; then
   START="$(date -u -d '-1 minute' +%Y-%m-%dT%H:%M:%SZ)"
   END="$(date -u -d '+1 hour' +%Y-%m-%dT%H:%M:%SZ)"
   expect_status "admin creates contest" 201 "$ADMIN_JAR" POST /api/v1/contest \
-    "{\"title\":\"Smoke contest\",\"startTime\":\"$START\",\"endTime\":\"$END\",\"html\":\"<h1>target</h1>\"}"
+    "{\"title\":\"Smoke contest\",\"startTime\":\"$START\",\"endTime\":\"$END\",\"html\":\"<h1>target</h1>\",\"rules\":\"One page only\"}"
   CONTEST_ID="$(jq -r '._id' <<<"$BODY")"
   expect_status "admin activates contest" 200 "$ADMIN_JAR" PATCH "/api/v1/contest/$CONTEST_ID/status" '{"status":"active"}'
   request "active contest" GET /api/v1/contest/active
@@ -142,8 +142,8 @@ if [[ "$STATUS" == 200 && "$(jq -r '.isAdmin' <<<"$BODY")" == "true" ]]; then
   # The contest room: join, see the count, get the question (only once live)
   expect_status "question before joining" 403 "$JAR" GET "/api/v1/contest/$CONTEST_ID/question"
   request "join the room" POST "/api/v1/contest/$CONTEST_ID/join"
-  jq -e '.contest.phase == "live" and .participants >= 1 and .me != null' <<<"$BODY" >/dev/null \
-    || fail "room shows the live contest and me in it" "$BODY"
+  jq -e '.contest.phase == "live" and .participants >= 1 and .me != null and .contest.rules == "One page only"' <<<"$BODY" >/dev/null \
+    || fail "room shows the live contest, its rules and me in it" "$BODY"
   request "question" GET "/api/v1/contest/$CONTEST_ID/question"
   [[ "$(jq -r '.html' <<<"$BODY")" == "<h1>target</h1>" ]] || fail "question is the target" "$BODY"
   request "contests list" GET /api/v1/contest/list
@@ -170,6 +170,16 @@ if [[ "$STATUS" == 200 && "$(jq -r '.isAdmin' <<<"$BODY")" == "true" ]]; then
   expect_status "submitting again keeps the first entry" 200 "$JAR" POST /api/v1/contest/submissions \
     "{\"contestId\":\"$CONTEST_ID\",\"projectId\":\"$PROJECT_ID\",\"html\":\"<h1>changed</h1>\"}"
   [[ "$(jq -r '._id + .html' <<<"$BODY")" == "$SUBMISSION_ID<h1>final</h1>" ]] || fail "first entry kept" "$BODY"
+  # The entry list: admins only, with names from the signed token and no code; also as CSV
+  expect_status "entry list is for admins" 403 "$JAR" GET "/api/v1/contest/$CONTEST_ID/entries"
+  expect_status "admin lists the entries" 200 "$ADMIN_JAR" GET "/api/v1/contest/$CONTEST_ID/entries"
+  jq -e --arg s "$SUBMISSION_ID" --arg e "$EMAIL" \
+    '.entries | length == 1 and .[0].submissionId == $s and .[0].email == $e and .[0].strikes == 1 and (.[0] | has("html") | not)' \
+    <<<"$BODY" >/dev/null || fail "the list has the entry" "$BODY"
+  expect_status "admin opens an entry" 200 "$ADMIN_JAR" GET "/api/v1/contest/$CONTEST_ID/entries/$SUBMISSION_ID"
+  [[ "$(jq -r '.html' <<<"$BODY")" == "<h1>final</h1>" ]] || fail "the entry has its code" "$BODY"
+  expect_status "admin exports the entries" 200 "$ADMIN_JAR" GET "/api/v1/contest/$CONTEST_ID/entries.csv"
+  grep -q "$EMAIL,submitted," <<<"$BODY" || fail "the CSV has the entry" "$BODY"
   # Roles: promoting gives admin rights at the user's next request (role in the signed token);
   # demoting takes them away again
   expect_status "user is not an admin" 403 "$JAR" GET /api/v1/user/all

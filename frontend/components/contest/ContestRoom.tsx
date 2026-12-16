@@ -5,13 +5,14 @@ import Link from "next/link";
 import { ArrowLeft, CheckCircle2, ClipboardList, Clock, Maximize, RotateCcw, ShieldAlert, Timer, Trophy, Users, XCircle } from "lucide-react";
 import ContestWorkspace, { type FinishReason } from "./ContestWorkspace";
 import { Countdown, formatSchedule } from "./Countdown";
+import RulesText from "./RulesText";
 import { Button, buttonVariants } from "../ui/button";
 import { Spinner } from "../ui/spinner";
 
 type Phase = "upcoming" | "live" | "ended";
 
 interface Room {
-  contest: { _id: string; title: string; startTime: string; endTime: string; phase: Phase };
+  contest: { _id: string; title: string; startTime: string; endTime: string; phase: Phase; rules?: string };
   serverTime: string;
   participants: number;
   me: { joinedAt: string; projectId: string | null; strikeCount: number; submittedAt: string | null } | null;
@@ -188,6 +189,12 @@ export default function ContestRoom({ contestId }: { contestId: string }) {
 
       {!submitted && !finished && contest.phase !== "ended" && (
         <div className="mt-8">
+          {contest.rules && (
+            <section className="mb-8">
+              <h2 className="mb-3 text-[11px] font-medium uppercase tracking-wider text-subtle-foreground">Rules</h2>
+              <RulesText rules={contest.rules} />
+            </section>
+          )}
           <h2 className="text-[11px] font-medium uppercase tracking-wider text-subtle-foreground">Before you start</h2>
           <ul className="mt-3 space-y-3">
             {RULES.map(({ icon: Icon, text }) => (

@@ -159,6 +159,7 @@ export async function fetchProjectById(projectId: string): Promise<Project> {
 export interface Contest {
     _id: string;
     title: string;
+    rules?: string;
     startTime: string;
     endTime: string;
     imageUrl?: string;
@@ -170,6 +171,49 @@ export interface Contest {
     updatedAt: string;
 }
 
+/** What the contest form sends; an empty field is cleared. */
+export type ContestInput = Pick<Contest, 'title' | 'rules' | 'startTime' | 'endTime' | 'imageUrl' | 'html' | 'css' | 'js'>;
+
+/** Someone in a contest, with the numbers of their entry if they have one (no code). */
+export interface ContestEntry {
+    userId: string;
+    name: string | null;
+    email: string | null;
+    state: 'joined' | 'started' | 'submitted';
+    submissionId: string | null;
+    joinedAt: string | null;
+    submittedAt: string | null;
+    timeTaken: number | null;
+    strikes: number;
+    flags: SubmissionFlag[];
+    auto: boolean;
+    disqualified: boolean;
+}
+
+export async function fetchContestEntries(contestId: string): Promise<ContestEntry[]> {
+    const res = await fetch(`${BASE}/api/v1/contest/${contestId}/entries`, { credentials: 'include' });
+    if (!res.ok) throw await errorFrom(res, `Failed to load the entries: ${res.status}`);
+    return (await res.json()).entries;
+}
+
+export async function fetchContestEntry(contestId: string, submissionId: string): Promise<Submission> {
+    const res = await fetch(`${BASE}/api/v1/contest/${contestId}/entries/${submissionId}`, { credentials: 'include' });
+    if (!res.ok) throw await errorFrom(res, `Failed to load the entry: ${res.status}`);
+    return res.json();
+}
+
+/** Saves the entry list as a file. Fetched first, so a failure shows an error, not a broken file. */
+export async function downloadEntriesCsv(contest: Contest): Promise<void> {
+    const res = await fetch(`${BASE}/api/v1/contest/${contest._id}/entries.csv`, { credentials: 'include' });
+    if (!res.ok) throw await errorFrom(res, `Failed to export the entries: ${res.status}`);
+    const url = URL.createObjectURL(await res.blob());
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `${contest.title} entries.csv`;
+    link.click();
+    URL.revokeObjectURL(url);
+}
+
 export async function fetchAllContests(): Promise<Contest[]> {
     const res = await fetch(`${BASE}/api/v1/contest/all`, { credentials: 'include' });
     if (!res.ok) {
@@ -178,7 +222,7 @@ export async function fetchAllContests(): Promise<Contest[]> {
     return res.json();
 }
 
-export async function createContest(data: { title: string; startTime: string; endTime: string; imageUrl?: string; html?: string; css?: string; js?: string; }): Promise<Contest> {
+export async function createContest(data: ContestInput): Promise<Contest> {
     const res = await fetch(`${BASE}/api/v1/contest`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -191,7 +235,7 @@ export async function createContest(data: { title: string; startTime: string; en
     return res.json();
 }
 
-export async function updateContest(id: string, data: { title: string; startTime: string; endTime: string; imageUrl?: string; html?: string; css?: string; js?: string; }): Promise<Contest> {
+export async function updateContest(id: string, data: ContestInput): Promise<Contest> {
     const res = await fetch(`${BASE}/api/v1/contest/${id}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },

@@ -150,12 +150,13 @@ REDIS_TEST_URL=redis://localhost:6379/15 MONGO_TEST_URL=mongodb://localhost:2701
 scripts/smoke.sh
 ```
 
-- **Automated tests (132):** the shared packages and contracts. Gateway: client-IP trust, the
+- **Automated tests (136):** the shared packages and contracts. Gateway: client-IP trust, the
   session cache, revocation and fallbacks, routing, rate limits and the circuit breaker. code-service: the save path, including the
   mid-flush race and Redis outages, and event idempotency. contest-service: strikes,
-  submissions (one per participant, and those the server submits itself) and disqualification. They run against real Redis and MongoDB, which CI provides.
-- **Smoke test (48 checks):** sign-up, the starter project event, saving and reading, sign-out,
-  a contest (strike → submit), and ban → disqualification → unban.
+  submissions (one per participant, and those the server submits itself), disqualification, and the
+  admins' entry list and its CSV export. They run against real Redis and MongoDB, which CI provides.
+- **Smoke test (52 checks):** sign-up, the starter project event, saving and reading, sign-out,
+  a contest (strike → submit → entry list and CSV), and ban → disqualification → unban.
 - **CI** (GitHub Actions) runs all of the above on every PR, plus the frontend build.
 
 ## Observability

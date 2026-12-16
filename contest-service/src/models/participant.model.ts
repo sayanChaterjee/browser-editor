@@ -5,6 +5,9 @@ import mongoose, { Schema } from 'mongoose';
 export interface IParticipant {
   contestId: string;
   userId: string;
+  // From the signed user token when they joined, so the entry list needs no other service
+  name?: string | null;
+  email?: string | null;
   joinedAt: Date;
   projectId: string | null;
   // When they started working (the project was linked); time taken is measured from here
@@ -17,6 +20,8 @@ export interface IParticipant {
 const ParticipantSchema = new Schema<IParticipant>({
   contestId: { type: String, required: true },
   userId: { type: String, required: true },
+  name: { type: String, default: null },
+  email: { type: String, default: null },
   joinedAt: { type: Date, required: true },
   projectId: { type: String, default: null },
   startedAt: { type: Date, default: null },

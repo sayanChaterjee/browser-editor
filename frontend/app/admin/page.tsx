@@ -226,7 +226,7 @@ export default function AdminDashboard() {
       {/* Main area */}
       <main className="flex min-w-0 flex-1 flex-col bg-background">
         {activeTab === 'contests' ? (
-          <ContestManager />
+          <ContestManager users={users} />
         ) : selectedUser ? (
           <div className="flex flex-1 flex-col overflow-hidden">
             <header className="flex h-16 shrink-0 items-center justify-between gap-6 border-b border-border px-6">
