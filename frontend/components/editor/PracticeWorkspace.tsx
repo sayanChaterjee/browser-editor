@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { FolderOpen, Plus, Save, Trophy } from "lucide-react";
+import { CloudOff, FolderOpen, Plus, RotateCw, Save, Trophy } from "lucide-react";
 import Workbench, { type Code } from "./Workbench";
 import SaveFailed from "./SaveFailed";
 import CreateProjectModal from "./CreateProjectModal";
@@ -24,7 +24,7 @@ export default function PracticeWorkspace() {
     html, setHtml, css, setCss, js, setJs,
     projectName, projectId, projects,
     showCreateModal, setShowCreateModal, isCreatingProject, isModalCancelable, setIsModalCancelable,
-    handleCreateProject, saveCode, autosaveFailed, isLoading, loadingMessage,
+    handleCreateProject, saveCode, autosaveFailed, isLoading, loadingMessage, loadFailed, retryLoad,
   } = useProjectManager({
     onLogout: async () => {
       await signOutCompletely();
@@ -71,6 +71,22 @@ export default function PracticeWorkspace() {
             <span className="max-w-xs text-[13px] text-muted-foreground">
               The first load after a quiet spell can take up to a minute while the servers wake up.
             </span>
+          </div>
+        </div>
+      )}
+
+      {loadFailed && !isLoading && (
+        // Over the editor: with nothing loaded, typing there would be saved nowhere
+        <div role="alert" className="fixed inset-0 top-14 z-40 flex items-center justify-center bg-background">
+          <div className="flex max-w-sm flex-col items-center gap-3 px-6 text-center">
+            <CloudOff className="size-6 text-warning" aria-hidden />
+            <span className="text-base font-medium text-foreground">Couldn&apos;t load your projects</span>
+            <span className="text-[13px] leading-5 text-muted-foreground">
+              The server didn&apos;t answer, or your connection dropped. Trying again in a few seconds.
+            </span>
+            <Button variant="primary" size="sm" className="mt-2" onClick={retryLoad}>
+              <RotateCw /> Try again now
+            </Button>
           </div>
         </div>
       )}
