@@ -79,9 +79,10 @@ function useHomeScroll(home: boolean) {
 export default function Navbar({ signedInHint }: { signedInHint: boolean }) {
   const router = useRouter();
   const pathname = usePathname();
-  const { user, isLoading, isAuthenticated } = useAuth();
-  // Until the session is checked, go by its cookie, so the links don't change under the pointer
-  const signedIn = isLoading ? signedInHint : isAuthenticated;
+  const { user, isLoading, isAuthenticated, unknown } = useAuth();
+  // Until the session is checked (or while checks fail), go by its cookie, so the links don't
+  // change under the pointer or show "Log in" to someone who is signed in
+  const signedIn = isLoading || unknown ? signedInHint : isAuthenticated;
   const links = signedIn ? APP_LINKS : HOME_SECTIONS;
   const home = pathname === "/";
   const { scrolled, section } = useHomeScroll(home);
@@ -158,7 +159,7 @@ export default function Navbar({ signedInHint }: { signedInHint: boolean }) {
                 Get started
               </Link>
             </>
-          ) : isLoading || !user ? (
+          ) : isLoading ? (
             <span className="size-8 animate-pulse rounded-full bg-secondary motion-reduce:animate-none" />
           ) : (
             <div ref={accountRef} className="relative">
@@ -171,16 +172,20 @@ export default function Navbar({ signedInHint }: { signedInHint: boolean }) {
                 aria-controls={account.id}
                 className="flex size-8 items-center justify-center rounded-full border border-border-strong bg-secondary text-xs font-medium text-foreground transition-colors hover:border-foreground/40"
               >
-                {initials(user.name)}
+                {user ? initials(user.name) : <User className="size-4" aria-hidden />}
               </button>
 
               {account.open && (
                 <div id={account.id} className="animate-fadeIn absolute right-0 top-full mt-2 w-64 rounded-lg border border-border bg-popover p-1 shadow-2xl shadow-black/60">
-                  <div className="px-3 py-2.5">
-                    <p className="truncate text-sm font-medium text-foreground">{user.name}</p>
-                    <p className="truncate text-[13px] text-muted-foreground">{user.email}</p>
-                  </div>
-                  <div className="my-1 h-px bg-border" />
+                  {user && (
+                    <>
+                      <div className="px-3 py-2.5">
+                        <p className="truncate text-sm font-medium text-foreground">{user.name}</p>
+                        <p className="truncate text-[13px] text-muted-foreground">{user.email}</p>
+                      </div>
+                      <div className="my-1 h-px bg-border" />
+                    </>
+                  )}
                   <Link
                     href="/profile"
                     onClick={() => account.setOpen(false)}

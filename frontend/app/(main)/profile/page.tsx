@@ -24,7 +24,7 @@ interface Project {
 export default function ProfilePage() {
   const router = useRouter();
   const pathname = usePathname();
-  const { user, isLoading, isAuthenticated } = useAuth();
+  const { user, isLoading, isAuthenticated, unknown } = useAuth();
   
   const [projects, setProjects] = useState<Project[]>([]);
   const [fetchingProjects, setFetchingProjects] = useState(true);
@@ -34,10 +34,11 @@ export default function ProfilePage() {
 
   // Redirect if not authenticated
   useEffect(() => {
-    if (!isLoading && !isAuthenticated) {
+    // Not when the check failed: that says nothing about the session (it is retried)
+    if (!isLoading && !unknown && !isAuthenticated) {
       router.push("/login");
     }
-  }, [isLoading, isAuthenticated, router]);
+  }, [isLoading, unknown, isAuthenticated, router]);
 
   // Fetch projects when user is available
   useEffect(() => {
@@ -93,7 +94,7 @@ export default function ProfilePage() {
 
   const visibleProjects = projects.filter((p) => p.name.toLowerCase().includes(query.trim().toLowerCase()));
 
-  if (isLoading || fetchingProjects) {
+  if (isLoading || unknown || fetchingProjects) {
     return (
       <div className="flex min-h-[calc(100vh-56px)] items-center justify-center">
         <Spinner className="size-5" />
