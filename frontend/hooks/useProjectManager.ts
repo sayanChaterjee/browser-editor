@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { getLocalProject, getAllLocalProjects, clearMismatchingProjects } from "../lib/indexedDB";
+import { getLocalProject, getAllLocalProjects, clearMismatchingProjects, deleteLocalProject } from "../lib/indexedDB";
 import { isContestProject, rememberUser, rememberedUser } from "../lib/session";
 import { INITIAL_HTML, INITIAL_CSS, INITIAL_JS } from "../utils/constants";
 
@@ -192,12 +192,25 @@ export function useProjectManager({
 
             // 2. Fetch Projects
             try {
-                const isNewAccount = !!profile?.createdAt
+                // Someone who already worked in this browser has had the starter project (perhaps since
+                // deleted): nothing to wait for. Sign-in pages forget the user, so a new account waits
+                const seenHere = !!lastUser && (lastUser === profile?.id || lastUser === profile?.email);
+                const isNewAccount = !!profile?.createdAt && !seenHere
                     && Date.now() - new Date(profile.createdAt).getTime() < NEW_ACCOUNT_MS;
                 const res = await fetchProjectList(isNewAccount, () => setLoadingMessage("Setting up your workspace..."));
                 if (res.ok) {
                     const data = await res.json();
                     listed = Array.isArray(data);
+                    // The project opened from this browser's copy was deleted (the projects page,
+                    // another device): close it and forget the copy, or saving would recreate it
+                    const opened = preloaded.current;
+                    if (listed && opened && !data.some((p: Project) => p._id === opened.id)) {
+                        preloaded.current = null;
+                        setProjectId(null);
+                        setProjectName("");
+                        for (const set of [setHtml, setCss, setJs, setLastSyncedHtml, setLastSyncedCss, setLastSyncedJs]) set("");
+                        await deleteLocalProject(opened.id).catch(() => {});
+                    }
                     if (Array.isArray(data) && data.length > 0) {
                         setProjects(data);
 
