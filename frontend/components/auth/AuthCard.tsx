@@ -1,9 +1,7 @@
 "use client";
 
-import Link from "next/link";
 import { AlertCircle, CheckCircle2 } from "lucide-react";
 import { LogoMark } from "@/components/ui/logo";
-import { SITE_NAME } from "@/lib/site";
 import { cn } from "@/lib/utils";
 import { Spinner } from "@/components/ui/spinner";
 
@@ -19,12 +17,13 @@ export function AuthCard({
   footer: React.ReactNode;
 }) {
   return (
-    <div className="relative flex min-h-screen items-center justify-center px-4">
+    <div className="relative flex min-h-[calc(100svh-3.5rem)] items-center justify-center px-4 py-10">
       <div className="bg-grid pointer-events-none absolute inset-0 [mask-image:radial-gradient(ellipse_at_center,black_20%,transparent_65%)]" />
       <div className="relative w-full max-w-[380px]">
-        <Link href="/" className="mb-8 flex justify-center text-foreground" aria-label={`${SITE_NAME} home`}>
+        {/* The bar above links home; this is the mark only */}
+        <div className="mb-8 flex justify-center text-foreground">
           <LogoMark className="size-9" />
-        </Link>
+        </div>
         <div className="rounded-xl border border-border bg-card p-8 shadow-2xl shadow-black">
           <h1 className="text-center text-xl font-semibold tracking-tight text-foreground">{title}</h1>
           <p className="mt-1.5 text-center text-sm text-muted-foreground">{subtitle}</p>

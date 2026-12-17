@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { getLocalProject, getAllLocalProjects, clearMismatchingProjects } from "../lib/indexedDB";
+import { getLocalProject, getAllLocalProjects, clearMismatchingProjects, deleteLocalProject } from "../lib/indexedDB";
 import { isContestProject, rememberUser, rememberedUser } from "../lib/session";
 import { INITIAL_HTML, INITIAL_CSS, INITIAL_JS } from "../utils/constants";
 
@@ -41,6 +41,9 @@ async function fetchProjectList(waitForStarterProject: boolean, onWaiting: () =>
     return res;
 }
 
+// Loading the projects failed: tried again after this long
+const RELOAD_RETRY_MS = 10_000;
+
 // Autosave: this long after the last edit, or after a save that failed
 const AUTOSAVE_MS = 1_500;
 const AUTOSAVE_RETRY_MS = 5_000;
@@ -73,6 +76,16 @@ export function useProjectManager({
     const [isModalCancelable, setIsModalCancelable] = useState(true);
     const [isLoading, setIsLoading] = useState(true);
     const [loadingMessage, setLoadingMessage] = useState("Loading your workspace...");
+    // The projects couldn't be loaded and nothing is open: practice waits (and retries) rather
+    // than showing an empty editor whose typing would be saved nowhere
+    const [loadFailed, setLoadFailed] = useState(false);
+    const [loadAttempt, setLoadAttempt] = useState(0);
+    const retryLoad = () => {
+        setLoadFailed(false);
+        setIsLoading(true);
+        setLoadingMessage("Loading your workspace...");
+        setLoadAttempt((attempt) => attempt + 1);
+    };
 
     const [lastSyncedHtml, setLastSyncedHtml] = useState("");
     const [lastSyncedCss, setLastSyncedCss] = useState("");
@@ -118,6 +131,8 @@ export function useProjectManager({
         };
 
         const initData = async () => {
+            // Set once the project list arrives; anything else leaves nothing to open
+            let listed = false;
             let profile: { id?: string; name: string; email: string; createdAt?: string } | null = null;
 
             // 0. Open straight away from this browser's copy (the user who last worked here):
@@ -177,11 +192,25 @@ export function useProjectManager({
 
             // 2. Fetch Projects
             try {
-                const isNewAccount = !!profile?.createdAt
+                // Someone who already worked in this browser has had the starter project (perhaps since
+                // deleted): nothing to wait for. Sign-in pages forget the user, so a new account waits
+                const seenHere = !!lastUser && (lastUser === profile?.id || lastUser === profile?.email);
+                const isNewAccount = !!profile?.createdAt && !seenHere
                     && Date.now() - new Date(profile.createdAt).getTime() < NEW_ACCOUNT_MS;
                 const res = await fetchProjectList(isNewAccount, () => setLoadingMessage("Setting up your workspace..."));
                 if (res.ok) {
                     const data = await res.json();
+                    listed = Array.isArray(data);
+                    // The project opened from this browser's copy was deleted (the projects page,
+                    // another device): close it and forget the copy, or saving would recreate it
+                    const opened = preloaded.current;
+                    if (listed && opened && !data.some((p: Project) => p._id === opened.id)) {
+                        preloaded.current = null;
+                        setProjectId(null);
+                        setProjectName("");
+                        for (const set of [setHtml, setCss, setJs, setLastSyncedHtml, setLastSyncedCss, setLastSyncedJs]) set("");
+                        await deleteLocalProject(opened.id).catch(() => {});
+                    }
                     if (Array.isArray(data) && data.length > 0) {
                         setProjects(data);
 
@@ -245,12 +274,21 @@ export function useProjectManager({
             } catch (error) {
                 console.error("Failed to fetch projects", error);
             } finally {
+                // Opened from this browser's copy, practice goes on and saves once the server answers
+                if (!listed && !preloaded.current) setLoadFailed(true);
                 setIsLoading(false);
             }
         };
 
         initData();
-    }, [router, requestedProjectId]);
+    }, [router, requestedProjectId, loadAttempt]);
+
+    // Couldn't load: try again by itself every so often, as well as on the button
+    useEffect(() => {
+        if (!loadFailed) return;
+        const timer = setTimeout(retryLoad, RELOAD_RETRY_MS);
+        return () => clearTimeout(timer);
+    }, [loadFailed]);
 
     // The last failed autosave: a new object each time, so the effect below runs again and retries
     const [failedSync, setFailedSync] = useState<{ projectId: string } | null>(null);
@@ -407,5 +445,7 @@ export function useProjectManager({
         autosaveFailed,
         isLoading,
         loadingMessage,
+        loadFailed,
+        retryLoad,
     };
 }

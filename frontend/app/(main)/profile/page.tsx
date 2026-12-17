@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter, usePathname } from "next/navigation";
 import { useAuth } from "@/hooks/useAuth";
+import { deleteLocalProject } from "@/lib/indexedDB";
 import ConfirmModal from "@/components/ui/ConfirmModal";
 import ToastNotification, { useToast } from "@/components/ui/ToastNotification";
 import { FileCode2, FolderCode, Plus, Search, Trash2 } from "lucide-react";
@@ -75,9 +76,14 @@ export default function ProfilePage() {
         credentials: 'include',
       });
       
-      if (res.ok) {
-        setProjects(projects.filter(p => p._id !== projectId));
-        showToast("Project deleted successfully", "success");
+      // Not found: it was already deleted (another tab), so it goes from here too
+      if (res.ok || res.status === 404) {
+        setProjects((current) => current.filter((p) => p._id !== projectId));
+        // Practice opens this browser's copy first: it must not bring a deleted project back
+        await deleteLocalProject(projectId).catch(() => {});
+        showToast(res.ok ? "Project deleted successfully" : "That project was already deleted", "success");
+      } else {
+        showToast(`Couldn't delete the project (${res.status}). Please try again.`, "error");
       }
     } catch (err) {
       console.error("Delete failed", err);
