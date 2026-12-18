@@ -18,6 +18,7 @@ const geistMono = Geist_Mono({
 import DeviceRestriction from "@/components/DeviceRestriction";
 import GlobalSecurity from "@/components/GlobalSecurity";
 import BackendBusy from "@/components/BackendBusy";
+import ServerGate from "@/components/ServerGate";
 import NavigationProgress from "@/components/NavigationProgress";
 import { SITE_DESCRIPTION, SITE_NAME, SITE_TAGLINE, SITE_URL } from "@/lib/site";
 import { Suspense } from "react";
@@ -46,6 +47,7 @@ export default async function RootLayout({
       >
         <GlobalSecurity />
         <BackendBusy />
+        <ServerGate />
         <Suspense>
           <NavigationProgress />
         </Suspense>

@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import { useSession as useBetterSession } from "../lib/auth-client";
+import { SERVERS_READY_EVENT } from "../lib/serverStatus";
 
 // After a failed session check: try again after these waits (the last one repeats)
 const RETRY_MS = [2_000, 4_000, 8_000, 15_000, 30_000];
@@ -27,7 +28,13 @@ export function useAuth() {
             attempt.current++;
             refetch();
         }, wait);
-        return () => clearTimeout(timer);
+        // Or at once, when the servers are back (lib/serverStatus)
+        const now = () => refetch();
+        window.addEventListener(SERVERS_READY_EVENT, now);
+        return () => {
+            clearTimeout(timer);
+            window.removeEventListener(SERVERS_READY_EVENT, now);
+        };
     }, [error, refetch]);
 
     return {
