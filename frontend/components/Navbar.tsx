@@ -2,12 +2,13 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 import { ArrowRight, LogOut, User } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { useServerStatus } from "@/hooks/useServerStatus";
 import { signOutCompletely } from "@/lib/session";
 import { HOME_SECTIONS } from "@/lib/site";
+import { isContestActive, subscribeContestActive } from "@/lib/contestLock";
 import { Logo } from "@/components/ui/logo";
 import { Spinner } from "@/components/ui/spinner";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -106,9 +107,14 @@ export default function Navbar({ signedInHint }: { signedInHint: boolean }) {
 
   // A section stays highlighted on its sub-pages (a contest room under Contests)
   const isCurrent = (href: string) => pathname === href || !!pathname?.startsWith(`${href}/`);
+  // In a contest: no way out but Submit (lib/contestLock)
+  const inContest = useSyncExternalStore(subscribeContestActive, isContestActive, () => false);
+
   // How far the ends of the bar move in to meet the pill: half of what the bar is wider than it
   const glide = "[--pull:calc((min(100vw,72rem)-48rem)/2)] transition-transform duration-500 ease-out motion-reduce:transition-none";
   const isLit = (href: string) => isCurrent(href) || section === href;
+
+  if (inContest) return null;
 
   return (
     <header className={cn("sticky top-0 z-[1000]", home ? "h-16" : "h-14 border-b border-border bg-background/80 backdrop-blur-md")}>
