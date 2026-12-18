@@ -2,6 +2,7 @@
 
 import { useSyncExternalStore } from "react";
 import { Spinner } from "./ui/spinner";
+import { checkServers } from "@/lib/serverStatus";
 
 /**
  * When the API proxy answers "busy" (a 503 with x-backend-busy: Render's edge is challenging
@@ -16,7 +17,8 @@ import { Spinner } from "./ui/spinner";
 
 // About a minute in all: long enough for a free-tier service to wake from sleep
 const RETRY_DELAYS_MS = [2_000, 4_000, 6_000, 8_000, 10_000, 12_000, 15_000];
-const SKIP = ["/api/wake", "/api/csp-report"];
+// /api/status answers for itself: the servers screen needs to see "busy" at once
+const SKIP = ["/api/wake", "/api/status", "/api/csp-report"];
 
 let waiting = 0;
 const listeners = new Set<() => void>();
@@ -51,6 +53,8 @@ function install() {
     if (!isBusy(res)) return res;
 
     setWaiting(1);
+    // A service is asleep: hold the page until all are awake (components/ServerGate)
+    void checkServers({ force: true });
     try {
       for (const delay of RETRY_DELAYS_MS) {
         await new Promise((resolve) => setTimeout(resolve, delay));

@@ -19,6 +19,7 @@ import { errorHandler } from './middlewares/error.middleware';
 import { setupAxiosInterceptors } from './utils/axios-interceptors';
 import internalClient from './utils/internalClient';
 import { wakeServices } from './utils/wake';
+import { serviceStatus } from './utils/status';
 
 // initialize axios interceptors for auto correlation ID injection
 setupAxiosInterceptors();
@@ -96,6 +97,13 @@ app.use((req: Request, res: Response, next: NextFunction) => {
 // per-IP limiter; see utils/wake.
 app.get('/api/wake', (req: Request, res: Response) => {
   res.status(202).json({ waking: wakeServices() });
+});
+
+// Which services are ready (and wakes the rest): the frontend holds its pages behind a "Starting
+// servers" screen until all are. Public, after the per-IP limiter; see utils/status
+app.get('/api/status', async (req: Request, res: Response) => {
+  res.setHeader('Cache-Control', 'no-store');
+  res.json(await serviceStatus());
 });
 
 // Handle OAuth error redirects at root

@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Contest, User, fetchAllContests, createContest, updateContest, updateContestStatus, deleteContest } from '@/lib/adminApi';
+import WarmUpServers from '@/components/admin/WarmUpServers';
 import DeleteContestModal from '@/components/admin/DeleteContestModal';
 import ContestEntries from '@/components/admin/ContestEntries';
 import PreviewPanel from '@/components/admin/PreviewPanel';
@@ -166,11 +167,12 @@ export default function ContestManager({ users }: { users: User[] }) {
   return (
     <div className="flex w-full flex-1 flex-col overflow-y-auto">
       {deleting && <DeleteContestModal contest={deleting} onCancel={() => setDeleting(null)} onDelete={() => handleDelete(deleting._id)} />}
-      <header className="flex h-16 shrink-0 items-center border-b border-border px-6">
+      <header className="flex h-16 shrink-0 items-center justify-between gap-4 border-b border-border px-6">
         <div>
           <h2 className="text-base font-semibold tracking-tight text-foreground">Contests</h2>
           <p className="text-[13px] text-muted-foreground">Create contests, start and end them, and edit their targets.</p>
         </div>
+        <WarmUpServers />
       </header>
 
       <div className="space-y-8 p-6">

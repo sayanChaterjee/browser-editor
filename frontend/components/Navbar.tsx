@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
 import { ArrowRight, LogOut, User } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
+import { useServerStatus } from "@/hooks/useServerStatus";
 import { signOutCompletely } from "@/lib/session";
 import { HOME_SECTIONS } from "@/lib/site";
 import { Logo } from "@/components/ui/logo";
@@ -86,6 +87,9 @@ export default function Navbar({ signedInHint }: { signedInHint: boolean }) {
   const links = signedIn ? APP_LINKS : HOME_SECTIONS;
   const home = pathname === "/";
   const { scrolled, section } = useHomeScroll(home);
+  // The home page works without the backend, so it isn't held back (components/ServerGate): it says so
+  const servers = useServerStatus();
+  const starting = home && (servers.phase === "starting" || servers.phase === "slow");
 
   const accountRef = useRef<HTMLDivElement>(null);
   const accountButtonRef = useRef<HTMLButtonElement>(null);
@@ -150,6 +154,11 @@ export default function Navbar({ signedInHint }: { signedInHint: boolean }) {
         </nav>
 
         <div className={cn("relative flex items-center gap-2", home && glide, home && scrolled && "md:-translate-x-(--pull)")}>
+          {starting && (
+            <span role="status" title="Our free servers sleep when nobody's around; waking them takes about a minute" className="hidden items-center gap-2 rounded-full border border-warning/30 bg-warning/10 px-3 py-1.5 text-[12px] text-warning lg:flex">
+              <Spinner className="size-3 border-warning/30 border-t-warning" /> Starting servers…
+            </span>
+          )}
           {!signedIn ? (
             <>
               <Link href="/login" className={cn(buttonVariants({ variant: "ghost", size: "sm" }), "hidden md:inline-flex", home && "rounded-full")}>

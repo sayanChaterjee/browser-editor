@@ -157,7 +157,7 @@ REDIS_TEST_URL=redis://localhost:6379/15 MONGO_TEST_URL=mongodb://localhost:2701
 scripts/smoke.sh
 ```
 
-- **Automated tests (151):** the shared packages and contracts. Gateway: client-IP trust, the
+- **Automated tests (154):** the shared packages and contracts. Gateway: client-IP trust, the
   session cache, revocation and fallbacks, routing, rate limits and the circuit breaker. code-service: the save path, including the
   mid-flush race and Redis outages, and event idempotency. contest-service: strikes,
   submissions (one per participant, and those the server submits itself), disqualification, the
@@ -215,7 +215,9 @@ is in the shared group in `render.yaml`, and the gateway won't start if the two 
   landing, login and register pages call the gateway's `/api/wake`, which starts every service
   (at most one ping each per minute), so start-up overlaps with signing in; signed-in page loads
   do the same from the Next.js middleware, and contest rooms keep every service awake while
-  people wait. Practice opens from the browser's local copy while the services start (without
+  people wait. Until every service answers `/api/status`, pages that need them stay behind a
+  "Starting FrameRush" screen (the home page shows a notice instead), and admins can warm the
+  servers up before a contest. Practice opens from the browser's local copy while the services start (without
   one it shows a loading screen, and waits up to a minute for a new user's starter project).
 - **Render's edge sometimes turns requests away:** Cloudflare challenges Vercel → Render requests
   (shared Vercel server addresses), and Render answers `429 hibernate-rate-limited` while a

@@ -4,6 +4,7 @@ import { useState, useEffect, useRef } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { getLocalProject, getAllLocalProjects, clearMismatchingProjects, deleteLocalProject } from "../lib/indexedDB";
 import { isContestProject, rememberUser, rememberedUser } from "../lib/session";
+import { SERVERS_READY_EVENT } from "../lib/serverStatus";
 import { INITIAL_HTML, INITIAL_CSS, INITIAL_JS } from "../utils/constants";
 
 interface Project {
@@ -283,11 +284,16 @@ export function useProjectManager({
         initData();
     }, [router, requestedProjectId, loadAttempt]);
 
-    // Couldn't load: try again by itself every so often, as well as on the button
+    // Couldn't load: try again by itself every so often, as well as on the button, and at once
+    // when the servers are back (lib/serverStatus)
     useEffect(() => {
         if (!loadFailed) return;
         const timer = setTimeout(retryLoad, RELOAD_RETRY_MS);
-        return () => clearTimeout(timer);
+        window.addEventListener(SERVERS_READY_EVENT, retryLoad);
+        return () => {
+            clearTimeout(timer);
+            window.removeEventListener(SERVERS_READY_EVENT, retryLoad);
+        };
     }, [loadFailed]);
 
     // The last failed autosave: a new object each time, so the effect below runs again and retries
