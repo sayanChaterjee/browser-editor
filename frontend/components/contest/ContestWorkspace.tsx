@@ -19,6 +19,7 @@ import { useEditorPersistence } from "../../hooks/useEditorPersistence";
 import { getLocalProject } from "../../lib/indexedDB";
 import { INITIAL_CSS, INITIAL_HTML, INITIAL_JS } from "../../utils/constants";
 import { cn } from "@/lib/utils";
+import { setContestActive } from "@/lib/contestLock";
 
 // Submitting: temporary failures are retried for this long. The server accepts entries until
 // 2 minutes after the end, and returns the stored one if a retry arrives twice.
@@ -270,6 +271,30 @@ export default function ContestWorkspace({ contest, projectId: linkedProject, cl
     return () => window.removeEventListener("beforeunload", onUnload);
   });
 
+  // The way out is Submit. The site's navigation bar is hidden (lib/contestLock), and Back
+  // (button, swipe or Alt+Left) is undone: a spare history entry for this same page is popped
+  // instead, and put back. Moving within the app keeps full screen and the tab, so no strike
+  // would catch it. Accidental back-swipes are common, so this isn't a strike either.
+  const [blockedLeave, setBlockedLeave] = useState(false);
+  useEffect(() => {
+    setContestActive(true);
+    // Next.js copies its own page state into the entry, so going "back" to it stays on this page
+    window.history.pushState({}, "", window.location.href);
+    let hide: ReturnType<typeof setTimeout> | undefined;
+    const stay = () => {
+      window.history.pushState({}, "", window.location.href);
+      setBlockedLeave(true);
+      clearTimeout(hide);
+      hide = setTimeout(() => setBlockedLeave(false), 4000);
+    };
+    window.addEventListener("popstate", stay);
+    return () => {
+      window.removeEventListener("popstate", stay);
+      clearTimeout(hide);
+      setContestActive(false);
+    };
+  }, []);
+
   const askToSubmit = () => {
     setIgnoreNextBlur(true);
     setShowSubmitConfirm(true);
@@ -277,7 +302,7 @@ export default function ContestWorkspace({ contest, projectId: linkedProject, cl
 
   if (loading) {
     return (
-      <div className="flex h-[calc(100vh-56px)] items-center justify-center bg-background">
+      <div className="flex h-screen items-center justify-center bg-background">
         <div className="flex flex-col items-center gap-3 text-center">
           <Spinner className="size-5" />
           <span className="text-sm font-medium text-foreground">
@@ -292,9 +317,9 @@ export default function ContestWorkspace({ contest, projectId: linkedProject, cl
   const lowTime = timeLeft < 300;
 
   return (
-    <div className="flex h-[calc(100vh-56px)] flex-col" onContextMenu={(e) => e.preventDefault()}>
+    <div className="flex h-screen flex-col" onContextMenu={(e) => e.preventDefault()}>
       {submitting && (
-        <div role="status" className="fixed inset-0 top-14 z-[9998] flex items-center justify-center bg-background/80 backdrop-blur-sm">
+        <div role="status" className="fixed inset-0 z-[9998] flex items-center justify-center bg-background/80 backdrop-blur-sm">
           <div className="flex flex-col items-center gap-3">
             <Spinner className="size-5" />
             <span className="text-sm font-medium text-foreground">Submitting your code…</span>
@@ -324,6 +349,13 @@ export default function ContestWorkspace({ contest, projectId: linkedProject, cl
         onCancel={() => setShowSubmitConfirm(false)}
       />
 
+      <div role="status" aria-live="polite" className="pointer-events-none fixed left-1/2 top-16 z-[9997] -translate-x-1/2">
+        {blockedLeave && (
+          <span className="animate-fadeIn block rounded-full border border-border-strong bg-popover px-4 py-2 text-sm text-foreground shadow-2xl shadow-black">
+            You can&apos;t leave during the contest. Submit to finish.
+          </span>
+        )}
+      </div>
       <div className="flex h-12 items-center justify-between border-b border-border bg-background px-4">
         <div className="flex min-w-0 items-center gap-2 text-sm">
           <Trophy className="size-4 shrink-0 text-warning" />
@@ -358,7 +390,7 @@ export default function ContestWorkspace({ contest, projectId: linkedProject, cl
       </div>
 
       <Workbench
-        className={cn("h-[calc(100vh-104px)]", (showWarningModal || returnDeadline !== null) && "pointer-events-none blur-sm")}
+        className={cn("h-[calc(100vh-48px)]", (showWarningModal || returnDeadline !== null) && "pointer-events-none blur-sm")}
         code={code}
         onChange={setCode}
         contest={{ allowExternalFiles: contest.allowExternalFiles, onInsert: (chars, kind) => (kind === "pasted" ? activity.recordPasted(chars) : activity.recordTyped(chars)) }}
