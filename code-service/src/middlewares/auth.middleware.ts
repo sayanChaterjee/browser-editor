@@ -26,7 +26,7 @@ export const verifyToken = (req: Request, res: Response, next: NextFunction) => 
   if (!user) {
     return res.status(401).json({
       message: 'Unauthorized: Invalid user context',
-      hint: 'Please ensure you are logged in and requests go through API Gateway'
+      hint: 'Please ensure you are logged in and requests go through API Gateway',
     });
   }
 

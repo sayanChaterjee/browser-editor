@@ -22,7 +22,13 @@ function closedAt(contest: IContest): Date {
   return contest.status === 'ended' && contest.updatedAt < contest.endTime ? contest.updatedAt : contest.endTime;
 }
 
-async function submitLastSaved(contest: IContest, me: IParticipant, cutOff: Date, publish: PublishContestEvent, now: Date): Promise<boolean> {
+async function submitLastSaved(
+  contest: IContest,
+  me: IParticipant,
+  cutOff: Date,
+  publish: PublishContestEvent,
+  now: Date,
+): Promise<boolean> {
   try {
     const saved = await lastSavedCode(me.userId, me.projectId!, cutOff);
     if (!saved) return false; // never sent any code
@@ -66,7 +72,7 @@ export async function submitMissingEntries(publish: PublishContestEvent, now = n
     ).lean();
     for (const { userId, projectId, limitReachedAt } of struckOut) {
       const me = open.find((p) => p.userId === userId && p.projectId === projectId);
-      if (me && await submitLastSaved(contest, me, plus(limitReachedAt!, STRIKE_GRACE_MS), publish, now)) submitted++;
+      if (me && (await submitLastSaved(contest, me, plus(limitReachedAt!, STRIKE_GRACE_MS), publish, now))) submitted++;
     }
   }
   return submitted;
@@ -86,7 +92,9 @@ export function startSubmittingMissingEntries(publish: PublishContestEvent, onSu
     }
   };
   const timer = setInterval(() => {
-    running ??= pass().finally(() => { running = null; });
+    running ??= pass().finally(() => {
+      running = null;
+    });
   }, everyMs);
   return async () => {
     clearInterval(timer);

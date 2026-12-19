@@ -44,8 +44,16 @@ beforeEach(() => {
 
 async function enter({ minutes = 30, linked = "p1" as string | null, strikes = 0 } = {}) {
   const onFinished = vi.fn();
-  const contest = { _id: ID, title: "Cup", endTime: new Date(Date.now() + minutes * 60_000).toISOString(), maxStrikes: 3, allowExternalFiles: false };
-  const view = render(<ContestWorkspace contest={contest} projectId={linked} clockOffsetMs={0} initialStrikes={strikes} onFinished={onFinished} />);
+  const contest = {
+    _id: ID,
+    title: "Cup",
+    endTime: new Date(Date.now() + minutes * 60_000).toISOString(),
+    maxStrikes: 3,
+    allowExternalFiles: false,
+  };
+  const view = render(
+    <ContestWorkspace contest={contest} projectId={linked} clockOffsetMs={0} initialStrikes={strikes} onFinished={onFinished} />,
+  );
   await pass(0);
   return { onFinished, ...view };
 }
@@ -63,7 +71,9 @@ describe("submitting", () => {
     const { onFinished } = await enter();
     type("<p>mine</p>");
     await submit();
-    expect(server.to("POST", ENTRY).map((c) => c.body)).toEqual([{ contestId: ID, projectId: "p1", html: "<p>mine</p>", css: "c", js: "j" }]);
+    expect(server.to("POST", ENTRY).map((c) => c.body)).toEqual([
+      { contestId: ID, projectId: "p1", html: "<p>mine</p>", css: "c", js: "j" },
+    ]);
     expect(onFinished.mock.calls).toEqual([["submitted"]]);
   });
 
@@ -129,7 +139,16 @@ describe("entering", () => {
   });
 
   it("a newer copy in this browser wins", async () => {
-    const copy: LocalProject = { id: "p1", userId: "u1", name: "x", html: "<p>newer</p>", css: "", js: "", updatedAt: "2026-03-01T00:00:00.000Z", isSynced: true };
+    const copy: LocalProject = {
+      id: "p1",
+      userId: "u1",
+      name: "x",
+      html: "<p>newer</p>",
+      css: "",
+      js: "",
+      updatedAt: "2026-03-01T00:00:00.000Z",
+      isSynced: true,
+    };
     local.set("p1", copy);
     fakeServer(routes);
     await enter();
@@ -147,7 +166,10 @@ describe("entering", () => {
   });
 
   it("a contest that can't be entered says why, at once", async () => {
-    const server = fakeServer({ ...routes, [`GET /api/v1/contest/${ID}/question`]: () => ({ status: 403, body: { message: "The contest has ended" } }) });
+    const server = fakeServer({
+      ...routes,
+      [`GET /api/v1/contest/${ID}/question`]: () => ({ status: 403, body: { message: "The contest has ended" } }),
+    });
     const { onFinished } = await enter();
     await pass(60_000);
     expect(onFinished.mock.calls).toEqual([["failed", "The contest has ended"]]);

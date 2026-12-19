@@ -69,7 +69,15 @@ export async function recordActivity(userId: string, projectId: string, delta: A
                 {
                   $concatArrays: [
                     field('timeline', []),
-                    [{ at: now, typed: delta.typedChars, pasted: delta.pastedChars, largestPaste: delta.largestPaste, chars: delta.codeChars ?? null }],
+                    [
+                      {
+                        at: now,
+                        typed: delta.typedChars,
+                        pasted: delta.pastedChars,
+                        largestPaste: delta.largestPaste,
+                        chars: delta.codeChars ?? null,
+                      },
+                    ],
                   ],
                 },
                 -MAX_TIMELINE,
@@ -122,7 +130,8 @@ export function assessSubmission({ activity, timeTakenSeconds, finalChars, simil
   if (
     timeTakenSeconds >= THRESHOLDS.minSecondsForHeartbeatCheck &&
     signals.heartbeats < signals.expectedHeartbeats * THRESHOLDS.missingHeartbeatShare
-  ) flags.push('missing-heartbeats');
+  )
+    flags.push('missing-heartbeats');
   if (signals.offlineSeconds >= THRESHOLDS.offlineSeconds) flags.push('offline');
   if (signals.largestPaste >= THRESHOLDS.largePasteChars || pastedChars > Math.max(typedChars, 2 * THRESHOLDS.largePasteChars)) {
     flags.push('large-paste');

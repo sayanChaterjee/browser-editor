@@ -56,7 +56,7 @@ const ECHOES_KEPT = 50;
 let internalClipboard = "";
 
 type FloatingAction = {
-  type: 'copy' | 'paste';
+  type: "copy" | "paste";
   text?: string;
   top: number;
   left: number;
@@ -102,14 +102,14 @@ export default function CodeEditor({ language, value, onChange, onInsert, restri
   });
 
   const handleCopy = () => {
-    if (floatingAction && floatingAction.type === 'copy' && floatingAction.text) {
+    if (floatingAction && floatingAction.type === "copy" && floatingAction.text) {
       internalClipboard = floatingAction.text;
-      
+
       // Switch to Paste mode where the Copy button was
       setFloatingAction({
-        type: 'paste',
+        type: "paste",
         top: floatingAction.top,
-        left: floatingAction.left
+        left: floatingAction.left,
       });
     }
   };
@@ -135,30 +135,30 @@ export default function CodeEditor({ language, value, onChange, onInsert, restri
     <div className="relative h-full w-full overflow-hidden bg-editor">
       {/* Floating Toolbar */}
       {restrictClipboard && floatingAction && (
-        <div 
+        <div
           className="animate-fadeIn absolute z-[100] flex items-center gap-1 rounded-lg border border-border-strong bg-popover p-1 shadow-2xl shadow-black"
           style={{ top: Math.max(10, floatingAction.top - 50), left: Math.max(10, floatingAction.left - 20) }}
         >
-          {floatingAction.type === 'copy' ? (
-             <button
-               onClick={handleCopy}
-               className="flex items-center gap-1.5 rounded-md bg-primary px-2.5 py-1 text-xs font-medium text-primary-foreground transition-colors hover:bg-primary/85"
-             >
-               <Copy size={13} /> Copy
-             </button>
+          {floatingAction.type === "copy" ? (
+            <button
+              onClick={handleCopy}
+              className="flex items-center gap-1.5 rounded-md bg-primary px-2.5 py-1 text-xs font-medium text-primary-foreground transition-colors hover:bg-primary/85"
+            >
+              <Copy size={13} /> Copy
+            </button>
           ) : (
-             <button
-               onClick={handlePaste}
-               className="flex items-center gap-1.5 rounded-md bg-primary px-2.5 py-1 text-xs font-medium text-primary-foreground transition-colors hover:bg-primary/85"
-             >
-               <ClipboardPaste size={13} /> Paste
-             </button>
+            <button
+              onClick={handlePaste}
+              className="flex items-center gap-1.5 rounded-md bg-primary px-2.5 py-1 text-xs font-medium text-primary-foreground transition-colors hover:bg-primary/85"
+            >
+              <ClipboardPaste size={13} /> Paste
+            </button>
           )}
           <div className="mx-0.5 h-4 w-px bg-border"></div>
-          <button 
-             onClick={closeFloating}
-             aria-label="Close"
-             className="rounded-md p-1 text-subtle-foreground transition-colors hover:bg-accent hover:text-foreground"
+          <button
+            onClick={closeFloating}
+            aria-label="Close"
+            className="rounded-md p-1 text-subtle-foreground transition-colors hover:bg-accent hover:text-foreground"
           >
             <X size={14} />
           </button>
@@ -189,13 +189,13 @@ export default function CodeEditor({ language, value, onChange, onInsert, restri
           // Disable built-in search
           find: {
             addExtraSpaceOnTop: false,
-            autoFindInSelection: 'never',
-            seedSearchStringFromSelection: 'never'
+            autoFindInSelection: "never",
+            seedSearchStringFromSelection: "never",
           },
           scrollbar: {
-            vertical: 'visible',
-            horizontal: 'visible'
-          }
+            vertical: "visible",
+            horizontal: "visible",
+          },
         }}
         onMount={(editor, monaco) => {
           editorRef.current = editor;
@@ -225,22 +225,22 @@ export default function CodeEditor({ language, value, onChange, onInsert, restri
           editor.onKeyDown((e) => {
             if (!restrictRef.current) return;
             const { ctrlKey, metaKey, code } = e;
-            if ((ctrlKey || metaKey) && (code === 'KeyC' || code === 'KeyV' || code === 'KeyX' || code === 'KeyF')) {
+            if ((ctrlKey || metaKey) && (code === "KeyC" || code === "KeyV" || code === "KeyX" || code === "KeyF")) {
               e.preventDefault();
               e.stopPropagation();
-              
+
               // If user tries to paste, show the custom paste button
-              if (code === 'KeyV' && internalClipboard) {
+              if (code === "KeyV" && internalClipboard) {
                 const selectionObj = editor.getSelection();
                 if (selectionObj) {
                   const position = editor.getScrolledVisiblePosition(selectionObj.getStartPosition());
                   if (position) {
-                     setFloatingAction({ type: 'paste', top: position.top, left: position.left });
-                     
-                     // Auto hide after 4 seconds
-                     setTimeout(() => {
-                        setFloatingAction(prev => prev?.type === 'paste' ? null : prev);
-                     }, 4000);
+                    setFloatingAction({ type: "paste", top: position.top, left: position.left });
+
+                    // Auto hide after 4 seconds
+                    setTimeout(() => {
+                      setFloatingAction((prev) => (prev?.type === "paste" ? null : prev));
+                    }, 4000);
                   }
                 }
               }
@@ -252,7 +252,7 @@ export default function CodeEditor({ language, value, onChange, onInsert, restri
             if (!restrictRef.current) return;
             const selectionObj = editor.getSelection();
             const model = editor.getModel();
-            
+
             if (selectionObj && !selectionObj.isEmpty() && model) {
               const text = model.getValueInRange(selectionObj);
               const position = editor.getScrolledVisiblePosition(selectionObj.getStartPosition());
@@ -260,17 +260,17 @@ export default function CodeEditor({ language, value, onChange, onInsert, restri
 
               if (position && domNode) {
                 setFloatingAction({
-                  type: 'copy',
+                  type: "copy",
                   text,
                   top: position.top,
-                  left: position.left
+                  left: position.left,
                 });
                 return;
               }
             }
             // Only clear selection if we are currently in copy mode or we no longer have a selection
             // We want to keep paste mode open if they just clicked copy.
-            setFloatingAction(prev => prev?.type === 'copy' ? null : prev);
+            setFloatingAction((prev) => (prev?.type === "copy" ? null : prev));
           });
 
           // Show paste indicator when clicking inside if content exists

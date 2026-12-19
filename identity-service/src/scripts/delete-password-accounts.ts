@@ -23,7 +23,10 @@ const urls = {
   contest: process.env.CONTEST_DATABASE_URL,
 };
 const protectedEmails = new Set(
-  (process.env.ADMIN_EMAILS ?? '').split(',').map((e) => e.trim().toLowerCase()).filter(Boolean),
+  (process.env.ADMIN_EMAILS ?? '')
+    .split(',')
+    .map((e) => e.trim().toLowerCase())
+    .filter(Boolean),
 );
 
 // What each service stores per user (userId as a string outside the auth database)
@@ -35,9 +38,7 @@ const OWNED: Record<'code' | 'contest', string[]> = {
 /** Users with a password account and no other way to sign in. */
 export async function passwordOnlyUsers(auth: Db, protect: Set<string>) {
   const credentialUserIds = await auth.collection('account').distinct('userId', { providerId: 'credential' });
-  const otherUserIds = new Set(
-    (await auth.collection('account').distinct('userId', { providerId: { $ne: 'credential' } })).map(String),
-  );
+  const otherUserIds = new Set((await auth.collection('account').distinct('userId', { providerId: { $ne: 'credential' } })).map(String));
   const users = await auth
     .collection('user')
     .find({ _id: { $in: credentialUserIds.filter((id) => !otherUserIds.has(String(id))) } }, { projection: { name: 1, email: 1 } })

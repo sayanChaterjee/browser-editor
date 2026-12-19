@@ -64,14 +64,18 @@ test('save refuses a missing, empty or non-text name', { skip }, async () => {
   }
 });
 
-test('the list has only the user\'s projects, newest first, with unflushed edits; never cached by the browser', { skip }, async () => {
+test("the list has only the user's projects, newest first, with unflushed edits; never cached by the browser", { skip }, async () => {
   await create('lia', 'Older');
   await create('lia', 'Newer');
   await create('max', 'Not hers');
   for (const round of ['from MongoDB', 'from the cache']) {
     const list = await call('lia', 'GET', '/');
     assert.equal(list.status, 200);
-    assert.deepEqual(list.json.map((p: { name: string }) => p.name), ['Newer', 'Older'], round);
+    assert.deepEqual(
+      list.json.map((p: { name: string }) => p.name),
+      ['Newer', 'Older'],
+      round,
+    );
     assert.match(list.headers.get('cache-control')!, /no-store/);
   }
   const { _id } = (await call('lia', 'GET', '/')).json[1];
@@ -110,7 +114,7 @@ test('sync refuses nothing to sync, other people and unknown projects', { skip }
   assert.deepEqual([broken.status, broken.json.message], [500, 'Incremental sync failed']);
 });
 
-test('the preview is the owner\'s page as HTML', { skip }, async () => {
+test("the preview is the owner's page as HTML", { skip }, async () => {
   const { _id } = await create('quy', 'Shown', '<h1>Preview me</h1>');
   for (const round of ['buffered', 'from MongoDB']) {
     const page = await call('quy', 'GET', `/preview/${_id}`);
@@ -137,7 +141,7 @@ test('deleting removes the project and every copy of it; only for its owner', { 
   assert.notEqual((await create('rae', 'Gone'))._id, _id, 'the name can be used again, for a new project');
 });
 
-test('any user\'s projects are listed for admins only', { skip }, async () => {
+test("any user's projects are listed for admins only", { skip }, async () => {
   await create('sam', 'Seen by admins');
   const list = await call('boss', 'GET', '/admin/projects/sam', undefined, 'admin');
   assert.deepEqual([list.status, list.json.map((p: { name: string }) => p.name)], [200, ['Seen by admins']]);

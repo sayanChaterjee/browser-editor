@@ -50,8 +50,11 @@ const runningContest = (extra: object = {}, minutesAgo = 10) =>
 // `userId` is in the contest, working on `projectId` since `secondsAgo`
 const enter = (contest: { _id: unknown }, userId: string, projectId: string, secondsAgo = 60) =>
   Participant.create({
-    contestId: String(contest._id), userId, projectId,
-    joinedAt: new Date(Date.now() - secondsAgo * 1000), startedAt: new Date(Date.now() - secondsAgo * 1000),
+    contestId: String(contest._id),
+    userId,
+    projectId,
+    joinedAt: new Date(Date.now() - secondsAgo * 1000),
+    startedAt: new Date(Date.now() - secondsAgo * 1000),
   });
 
 const projectA = new mongoose.Types.ObjectId().toString();
@@ -154,7 +157,10 @@ test('out of strikes: later code is ignored, what was saved by then is submitted
   await saveSnapshot('ivan', project, { html: 'kept working', css: '', js: '' }, new Date());
 
   // A browser that ignored the limit sends its newer code
-  const entry = await createSubmission({ userId: 'ivan', projectId: project, contestId: String(contest._id), html: 'kept working' }, publish);
+  const entry = await createSubmission(
+    { userId: 'ivan', projectId: project, contestId: String(contest._id), html: 'kept working' },
+    publish,
+  );
   assert.equal(entry.html, 'before the limit');
   assert.equal(entry.auto, true);
   assert.equal(entry.warningCount, MAX_STRIKES);
@@ -167,7 +173,10 @@ test('out of strikes and nothing sent: submitted by the server, others carry on'
   const [struck, fine] = [newId(), newId()];
   await enter(contest, 'jane', struck);
   await enter(contest, 'kate', fine);
-  for (const [user, project] of [['jane', struck], ['kate', fine]]) {
+  for (const [user, project] of [
+    ['jane', struck],
+    ['kate', fine],
+  ]) {
     await saveSnapshot(user, project, { html: user, css: '', js: '' }, new Date(Date.now() - 100_000));
   }
   for (let i = 0; i < MAX_STRIKES; i++) await recordStrike('jane', struck, publish, new Date(Date.now() - STRIKE_GRACE_MS - 1000));
@@ -215,8 +224,13 @@ test('after the contest, missing entries are submitted once from the last saved 
 
 const activityProject = new mongoose.Types.ObjectId().toString();
 const at = (seconds: number) => new Date(Date.UTC(2026, 0, 1, 10, 0, seconds));
-const beat = (typedChars = 0, extra: Partial<ActivityDelta> = {}) =>
-  ({ typedChars, pastedChars: 0, pasteCount: 0, largestPaste: 0, ...extra });
+const beat = (typedChars = 0, extra: Partial<ActivityDelta> = {}) => ({
+  typedChars,
+  pastedChars: 0,
+  pasteCount: 0,
+  largestPaste: 0,
+  ...extra,
+});
 
 test('heartbeats add up; a long silence counts as a gap with its offline time', { skip }, async () => {
   await recordActivity('dana', activityProject, beat(0, { startChars: 120 }), at(0));
@@ -240,7 +254,17 @@ test('heartbeats add up; a long silence counts as a gap with its offline time', 
 
 test('assessSubmission: clean work raises no flags', () => {
   const { signals, flags } = assessSubmission({
-    activity: { heartbeats: 40, lastHeartbeatAt: null, gaps: 0, offlineSeconds: 0, startChars: 100, typedChars: 3000, pastedChars: 0, pasteCount: 0, largestPaste: 0 },
+    activity: {
+      heartbeats: 40,
+      lastHeartbeatAt: null,
+      gaps: 0,
+      offlineSeconds: 0,
+      startChars: 100,
+      typedChars: 3000,
+      pastedChars: 0,
+      pasteCount: 0,
+      largestPaste: 0,
+    },
     timeTakenSeconds: 600,
     finalChars: 2500,
     similarity: { score: 0.3, submissionId: 's', userId: 'u' },
@@ -253,18 +277,41 @@ test('assessSubmission: clean work raises no flags', () => {
 
 test('assessSubmission: each signal raises its flag', () => {
   const { signals, flags } = assessSubmission({
-    activity: { heartbeats: 10, lastHeartbeatAt: null, gaps: 3, offlineSeconds: 300, startChars: 100, typedChars: 200, pastedChars: 900, pasteCount: 2, largestPaste: 800 },
+    activity: {
+      heartbeats: 10,
+      lastHeartbeatAt: null,
+      gaps: 3,
+      offlineSeconds: 300,
+      startChars: 100,
+      typedChars: 200,
+      pastedChars: 900,
+      pasteCount: 2,
+      largestPaste: 800,
+    },
     timeTakenSeconds: 600,
     finalChars: 2000, // 100 + 200 + 900 = 1200 explained
     similarity: { score: 0.93, submissionId: 's', userId: 'u' },
     targetSimilarity: 0.88,
   });
   assert.equal(signals.unexplainedChars, 800);
-  assert.deepEqual(flags.sort(), ['code-without-typing', 'large-paste', 'matches-target', 'missing-heartbeats', 'offline', 'similar-submission']);
+  assert.deepEqual(flags.sort(), [
+    'code-without-typing',
+    'large-paste',
+    'matches-target',
+    'missing-heartbeats',
+    'offline',
+    'similar-submission',
+  ]);
 });
 
 test('assessSubmission: no heartbeats at all is flagged, not excused', () => {
-  const { flags, signals } = assessSubmission({ activity: null, timeTakenSeconds: 900, finalChars: 4000, similarity: null, targetSimilarity: 0 });
+  const { flags, signals } = assessSubmission({
+    activity: null,
+    timeTakenSeconds: 900,
+    finalChars: 4000,
+    similarity: null,
+    targetSimilarity: 0,
+  });
   assert.deepEqual(flags, ['missing-heartbeats']);
   assert.equal(signals.heartbeats, 0);
 });
@@ -302,7 +349,10 @@ test('copied entries in a contest are flagged on both sides; a copied target is 
   assert.deepEqual(original.flags, []);
 
   // Same code, reformatted, by someone else
-  const copy = await createSubmission({ userId: 'finn', projectId: projectB, contestId, html: solution('Finn').replace(/\n/g, ' ') }, publish);
+  const copy = await createSubmission(
+    { userId: 'finn', projectId: projectB, contestId, html: solution('Finn').replace(/\n/g, ' ') },
+    publish,
+  );
   assert.ok(copy.flags.includes('similar-submission'));
   assert.equal(copy.signals!.similarity!.submissionId, String(original._id));
   assert.ok(copy.signals!.similarity!.score >= 0.8);
@@ -312,7 +362,10 @@ test('copied entries in a contest are flagged on both sides; a copied target is 
   assert.equal(originalNow!.signals!.similarity!.submissionId, String(copy._id));
 
   // Lifting the target's code from the page
-  const lifted = await createSubmission({ userId: 'gus', projectId: projectB, contestId, html: contest.html, css: contest.css, js: contest.js }, publish);
+  const lifted = await createSubmission(
+    { userId: 'gus', projectId: projectB, contestId, html: contest.html, css: contest.css, js: contest.js },
+    publish,
+  );
   assert.ok(lifted.flags.includes('matches-target'));
   assert.equal((await Submission.findById(lifted._id).select('fingerprint').lean())!.fingerprint.length > 0, true);
 
@@ -331,7 +384,7 @@ test('a strike and its event are saved together in the outbox', { skip }, async 
   assert.equal(saved[0].publishedAt, null, 'waiting for the relay');
 });
 
-test('if the event can\'t be saved, the strike isn\'t either', { skip }, async () => {
+test("if the event can't be saved, the strike isn't either", { skip }, async () => {
   const project = new mongoose.Types.ObjectId().toString();
   const failing: PublishContestEvent = async () => {
     throw new Error('outbox write failed');

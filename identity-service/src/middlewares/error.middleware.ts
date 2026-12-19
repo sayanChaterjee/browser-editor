@@ -3,12 +3,7 @@ import { z } from 'zod';
 import logger from '../config/logger';
 import { CustomError } from '../types';
 
-export const errorHandler = (
-  error: CustomError,
-  req: Request,
-  res: Response,
-  _next: NextFunction,
-): void => {
+export const errorHandler = (error: CustomError, req: Request, res: Response, _next: NextFunction): void => {
   logger.error(error);
 
   if (error instanceof z.ZodError) {

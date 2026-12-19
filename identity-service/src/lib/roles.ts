@@ -17,8 +17,8 @@ export const isOwner = (email: string | null | undefined) => config.ADMIN_EMAILS
 /** Gives the owners the admin role (Better Auth's "user" collection; emails are stored lower-case). */
 export async function syncOwnerRoles(): Promise<void> {
   if (config.ADMIN_EMAILS.length === 0) return;
-  const result = await mongoose.connection.db!
-    .collection('user')
+  const result = await mongoose.connection
+    .db!.collection('user')
     .updateMany({ email: { $in: config.ADMIN_EMAILS }, role: { $ne: 'admin' } }, { $set: { role: 'admin' } });
   if (result.modifiedCount > 0) logger.info(`Gave the admin role to ${result.modifiedCount} owner account(s)`);
 }

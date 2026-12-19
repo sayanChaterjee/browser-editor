@@ -37,9 +37,7 @@ export default function JudgingScreen({ contestId }: { contestId: string }) {
   // entries, and entries that already have enough marks are left out
   const nextFor = useCallback((data: Judging, after: string | null) => {
     const { entries, judgeIndex, judgeCount, judgesPerEntry } = data;
-    const from = after
-      ? entries.findIndex((e) => e.submissionId === after) + 1
-      : Math.floor((judgeIndex * entries.length) / judgeCount);
+    const from = after ? entries.findIndex((e) => e.submissionId === after) + 1 : Math.floor((judgeIndex * entries.length) / judgeCount);
     return [...entries.slice(from), ...entries.slice(0, from)].find(
       (e) => !e.mine && e.scoreCount < judgesPerEntry && e.submissionId !== after,
     );
@@ -74,8 +72,12 @@ export default function JudgingScreen({ contestId }: { contestId: string }) {
       <div className="flex h-[calc(100vh-56px)] flex-col items-center justify-center gap-4 text-center">
         {error ? (
           <>
-            <p role="alert" className="text-sm text-foreground">{error}</p>
-            <Link href="/contests" className={buttonVariants({ variant: "secondary", size: "sm" })}>All contests</Link>
+            <p role="alert" className="text-sm text-foreground">
+              {error}
+            </p>
+            <Link href="/contests" className={buttonVariants({ variant: "secondary", size: "sm" })}>
+              All contests
+            </Link>
           </>
         ) : (
           <Spinner className="size-5" />
@@ -113,7 +115,12 @@ export default function JudgingScreen({ contestId }: { contestId: string }) {
   return (
     <div className="flex h-[calc(100vh-56px)] flex-col">
       <header className="flex h-14 shrink-0 items-center gap-3 border-b border-border px-4">
-        <Link href="/contests" aria-label="All contests" title="All contests" className={buttonVariants({ variant: "ghost", size: "icon" })}>
+        <Link
+          href="/contests"
+          aria-label="All contests"
+          title="All contests"
+          className={buttonVariants({ variant: "ghost", size: "icon" })}
+        >
           <ArrowLeft />
         </Link>
         <div className="min-w-0">
@@ -129,7 +136,13 @@ export default function JudgingScreen({ contestId }: { contestId: string }) {
           {(Object.keys(WIDTHS) as Width[]).map((key) => {
             const { label, icon: Icon } = WIDTHS[key];
             return (
-              <Button key={key} size="sm" variant={width === key ? "secondary" : "ghost"} aria-pressed={width === key} onClick={() => setWidth(key)}>
+              <Button
+                key={key}
+                size="sm"
+                variant={width === key ? "secondary" : "ghost"}
+                aria-pressed={width === key}
+                onClick={() => setWidth(key)}
+              >
                 <Icon /> {label}
               </Button>
             );
@@ -137,7 +150,13 @@ export default function JudgingScreen({ contestId }: { contestId: string }) {
         </div>
         {entries.length > 0 && (
           <div className="flex items-center gap-1">
-            <Button size="icon" variant="ghost" aria-label="Previous entry" disabled={index <= 0} onClick={() => open(entries[index - 1]?.submissionId)}>
+            <Button
+              size="icon"
+              variant="ghost"
+              aria-label="Previous entry"
+              disabled={index <= 0}
+              onClick={() => open(entries[index - 1]?.submissionId)}
+            >
               <ChevronLeft />
             </Button>
             <select
@@ -148,11 +167,18 @@ export default function JudgingScreen({ contestId }: { contestId: string }) {
             >
               {entries.map((e, i) => (
                 <option key={e.submissionId} value={e.submissionId}>
-                  {i + 1}. {nameOf(e)}{e.mine ? " · scored by you" : e.scoreCount >= judgesPerEntry ? " · graded" : ""}
+                  {i + 1}. {nameOf(e)}
+                  {e.mine ? " · scored by you" : e.scoreCount >= judgesPerEntry ? " · graded" : ""}
                 </option>
               ))}
             </select>
-            <Button size="icon" variant="ghost" aria-label="Next entry" disabled={index >= entries.length - 1} onClick={() => open(entries[index + 1]?.submissionId)}>
+            <Button
+              size="icon"
+              variant="ghost"
+              aria-label="Next entry"
+              disabled={index >= entries.length - 1}
+              onClick={() => open(entries[index + 1]?.submissionId)}
+            >
               <ChevronRight />
             </Button>
           </div>
@@ -271,15 +297,20 @@ function EntryToGrade({ judging, entry, width, rubricReady, onDirty, onSaved }: 
             {entry.auto && <Badge title="Submitted by the server from the last saved code">Auto</Badge>}
           </p>
           <p className="mt-1 text-[12px] text-subtle-foreground">
-            Scored by {entry.scoreCount} of {judgesPerEntry} {judgesPerEntry === 1 ? "judge" : "judges"}{entry.mine && " (including you)"}
+            Scored by {entry.scoreCount} of {judgesPerEntry} {judgesPerEntry === 1 ? "judge" : "judges"}
+            {entry.mine && " (including you)"}
           </p>
         </div>
 
         <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-4">
-          {!rubricReady && <p className="text-sm text-muted-foreground">An admin needs to set this contest&apos;s rubric before you can score.</p>}
+          {!rubricReady && (
+            <p className="text-sm text-muted-foreground">An admin needs to set this contest&apos;s rubric before you can score.</p>
+          )}
           {rubric.map((criterion, i) => (
             <div key={i} className="flex items-center justify-between gap-3">
-              <Label htmlFor={`points-${i}`} className="min-w-0 break-words">{criterion.title}</Label>
+              <Label htmlFor={`points-${i}`} className="min-w-0 break-words">
+                {criterion.title}
+              </Label>
               <span className="flex shrink-0 items-center gap-1.5 text-[13px] text-subtle-foreground">
                 <Input
                   id={`points-${i}`}
@@ -305,7 +336,9 @@ function EntryToGrade({ judging, entry, width, rubricReady, onDirty, onSaved }: 
             <>
               <div className="flex items-center justify-between border-t border-border pt-3 text-sm font-medium text-foreground">
                 <span>Total</span>
-                <span className="tabular-nums">{total} / {max}</span>
+                <span className="tabular-nums">
+                  {total} / {max}
+                </span>
               </div>
               <div>
                 <Label htmlFor="comment">Comment (optional)</Label>
@@ -327,13 +360,19 @@ function EntryToGrade({ judging, entry, width, rubricReady, onDirty, onSaved }: 
           {contest.rules && (
             <details className="text-sm">
               <summary className="cursor-pointer text-[13px] text-muted-foreground hover:text-foreground">Contest rules</summary>
-              <div className="mt-2"><RulesText rules={contest.rules} /></div>
+              <div className="mt-2">
+                <RulesText rules={contest.rules} />
+              </div>
             </details>
           )}
         </div>
 
         <div className="border-t border-border p-4">
-          {error && <p role="alert" className="mb-3 text-[13px] text-destructive">{error}</p>}
+          {error && (
+            <p role="alert" className="mb-3 text-[13px] text-destructive">
+              {error}
+            </p>
+          )}
           {locked ? (
             <p className="text-[13px] text-muted-foreground">The results are published, so scores can&apos;t change.</p>
           ) : (

@@ -1,14 +1,6 @@
 import fs from 'fs';
 import path from 'path';
-import {
-  Consumer,
-  EachMessagePayload,
-  Kafka,
-  KafkaConfig,
-  Partitioners,
-  Producer,
-  ProducerRecord,
-} from 'kafkajs';
+import { Consumer, EachMessagePayload, Kafka, KafkaConfig, Partitioners, Producer, ProducerRecord } from 'kafkajs';
 import type { Logger } from './logger';
 import { retryInBackground, RetryOptions } from './retry';
 
@@ -85,8 +77,7 @@ export class ManagedConsumer {
     this.cancelRetry?.();
     this.cancelRetry = retryInBackground(
       () => this.connectAndRun(),
-      (err, attempt, delay) =>
-        logger.error(`${name} failed to start (attempt ${attempt}), retrying in ${delay}ms: ${err.message}`),
+      (err, attempt, delay) => logger.error(`${name} failed to start (attempt ${attempt}), retrying in ${delay}ms: ${err.message}`),
       retry,
     );
   }
@@ -175,8 +166,7 @@ export class ManagedProducer {
         await this.producer.connect();
         logger.info(`${name} connected`);
       },
-      (err, attempt, delay) =>
-        logger.error(`${name} failed to connect (attempt ${attempt}), retrying in ${delay}ms: ${err.message}`),
+      (err, attempt, delay) => logger.error(`${name} failed to connect (attempt ${attempt}), retrying in ${delay}ms: ${err.message}`),
       retry,
     );
   }

@@ -21,10 +21,27 @@ export default function PracticeWorkspace() {
   const [userId, setUserId] = useState<string | null>(null);
 
   const {
-    html, setHtml, css, setCss, js, setJs,
-    projectName, projectId, projects,
-    showCreateModal, setShowCreateModal, isCreatingProject, isModalCancelable, setIsModalCancelable,
-    handleCreateProject, saveCode, autosaveFailed, isLoading, loadingMessage, loadFailed, retryLoad,
+    html,
+    setHtml,
+    css,
+    setCss,
+    js,
+    setJs,
+    projectName,
+    projectId,
+    projects,
+    showCreateModal,
+    setShowCreateModal,
+    isCreatingProject,
+    isModalCancelable,
+    setIsModalCancelable,
+    handleCreateProject,
+    saveCode,
+    autosaveFailed,
+    isLoading,
+    loadingMessage,
+    loadFailed,
+    retryLoad,
   } = useProjectManager({
     onLogout: async () => {
       await signOutCompletely();
@@ -36,7 +53,15 @@ export default function PracticeWorkspace() {
 
   // Local copy in IndexedDB (a newer local copy wins on reload)
   useEditorPersistence({
-    html, css, js, timeLeft: 0, projectName, projectId, userId, contestStarted: false, isLoading,
+    html,
+    css,
+    js,
+    timeLeft: 0,
+    projectName,
+    projectId,
+    userId,
+    contestStarted: false,
+    isLoading,
   });
 
   const setCode = (code: Code) => {

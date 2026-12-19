@@ -13,14 +13,17 @@ export interface IScore {
   updatedAt: Date;
 }
 
-const ScoreSchema = new Schema<IScore>({
-  contestId: { type: String, required: true },
-  submissionId: { type: String, required: true },
-  judgeId: { type: String, required: true },
-  judgeName: { type: String, required: true },
-  points: { type: [Number], required: true },
-  comment: { type: String, default: '' },
-}, { timestamps: true, versionKey: false });
+const ScoreSchema = new Schema<IScore>(
+  {
+    contestId: { type: String, required: true },
+    submissionId: { type: String, required: true },
+    judgeId: { type: String, required: true },
+    judgeName: { type: String, required: true },
+    points: { type: [Number], required: true },
+    comment: { type: String, default: '' },
+  },
+  { timestamps: true, versionKey: false },
+);
 
 ScoreSchema.index({ submissionId: 1, judgeId: 1 }, { unique: true });
 ScoreSchema.index({ contestId: 1 });

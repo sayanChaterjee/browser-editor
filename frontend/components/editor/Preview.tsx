@@ -101,7 +101,9 @@ export default function Preview({ html, css, js, contest }: Props) {
   }, []);
 
   return (
-    <div className={`flex h-full w-full min-w-[320px] flex-1 flex-col overflow-hidden border-l border-border bg-background ${isFullscreen ? "fixed bottom-0 left-0 right-0 top-14 z-[99999] h-[calc(100vh-56px)] w-screen border-l-0" : ""}`}>
+    <div
+      className={`flex h-full w-full min-w-[320px] flex-1 flex-col overflow-hidden border-l border-border bg-background ${isFullscreen ? "fixed bottom-0 left-0 right-0 top-14 z-[99999] h-[calc(100vh-56px)] w-screen border-l-0" : ""}`}
+    >
       <PanelHeader title="Preview">
         <PanelIconButton title="Refresh preview" aria-label="Refresh preview" onClick={() => setRefreshKey((k) => k + 1)}>
           <RefreshCw />

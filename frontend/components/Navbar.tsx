@@ -136,7 +136,9 @@ export default function Navbar({ signedInHint }: { signedInHint: boolean }) {
             )}
           />
         )}
-        <div className={cn("relative", home && glide, home && scrolled && "md:translate-x-(--pull)")}><Logo /></div>
+        <div className={cn("relative", home && glide, home && scrolled && "md:translate-x-(--pull)")}>
+          <Logo />
+        </div>
 
         <nav aria-label="Main" className={cn("hidden md:block", home ? "absolute left-1/2 -translate-x-1/2" : "mr-auto ml-2")}>
           <ul className="flex items-center gap-1">
@@ -161,13 +163,20 @@ export default function Navbar({ signedInHint }: { signedInHint: boolean }) {
 
         <div className={cn("relative flex items-center gap-2", home && glide, home && scrolled && "md:-translate-x-(--pull)")}>
           {starting && (
-            <span role="status" title="Our free servers sleep when nobody's around; waking them takes about a minute" className="hidden items-center gap-2 rounded-full border border-warning/30 bg-warning/10 px-3 py-1.5 text-[12px] text-warning lg:flex">
+            <span
+              role="status"
+              title="Our free servers sleep when nobody's around; waking them takes about a minute"
+              className="hidden items-center gap-2 rounded-full border border-warning/30 bg-warning/10 px-3 py-1.5 text-[12px] text-warning lg:flex"
+            >
               <Spinner className="size-3 border-warning/30 border-t-warning" /> Starting servers…
             </span>
           )}
           {!signedIn ? (
             <>
-              <Link href="/login" className={cn(buttonVariants({ variant: "ghost", size: "sm" }), "hidden md:inline-flex", home && "rounded-full")}>
+              <Link
+                href="/login"
+                className={cn(buttonVariants({ variant: "ghost", size: "sm" }), "hidden md:inline-flex", home && "rounded-full")}
+              >
                 Log in
               </Link>
               <Link href="/register" className={cn(buttonVariants({ variant: "primary", size: "sm" }), home && "rounded-full px-4")}>
@@ -191,7 +200,10 @@ export default function Navbar({ signedInHint }: { signedInHint: boolean }) {
               </button>
 
               {account.open && (
-                <div id={account.id} className="animate-fadeIn absolute right-0 top-full mt-2 w-64 rounded-lg border border-border bg-popover p-1 shadow-2xl shadow-black/60">
+                <div
+                  id={account.id}
+                  className="animate-fadeIn absolute right-0 top-full mt-2 w-64 rounded-lg border border-border bg-popover p-1 shadow-2xl shadow-black/60"
+                >
                   {user && (
                     <>
                       <div className="px-3 py-2.5">
@@ -227,18 +239,38 @@ export default function Navbar({ signedInHint }: { signedInHint: boolean }) {
             onClick={() => menu.setOpen((open) => !open)}
             aria-expanded={menu.open}
             aria-controls={menu.id}
-            className={cn("flex h-10 items-center gap-2 border border-border-strong px-3 text-[13px] font-medium text-foreground transition-colors hover:bg-accent md:hidden", home ? "rounded-full px-4" : "rounded-md")}
+            className={cn(
+              "flex h-10 items-center gap-2 border border-border-strong px-3 text-[13px] font-medium text-foreground transition-colors hover:bg-accent md:hidden",
+              home ? "rounded-full px-4" : "rounded-md",
+            )}
           >
             <span aria-hidden className="relative block h-2.5 w-3.5">
-              <span className={cn("absolute inset-x-0 top-0 h-px bg-current transition-transform motion-reduce:transition-none", menu.open && "translate-y-[4.5px] rotate-45")} />
-              <span className={cn("absolute inset-x-0 bottom-0 h-px bg-current transition-transform motion-reduce:transition-none", menu.open && "-translate-y-[4.5px] -rotate-45")} />
+              <span
+                className={cn(
+                  "absolute inset-x-0 top-0 h-px bg-current transition-transform motion-reduce:transition-none",
+                  menu.open && "translate-y-[4.5px] rotate-45",
+                )}
+              />
+              <span
+                className={cn(
+                  "absolute inset-x-0 bottom-0 h-px bg-current transition-transform motion-reduce:transition-none",
+                  menu.open && "-translate-y-[4.5px] -rotate-45",
+                )}
+              />
             </span>
             Menu
           </button>
         </div>
 
         {menu.open && (
-          <nav id={menu.id} aria-label="Menu" className={cn("animate-fadeIn absolute inset-x-0 top-full border border-border bg-background px-4 py-2 shadow-2xl shadow-black md:hidden", home && "mx-3 mt-2 rounded-3xl border-border-strong px-5")}>
+          <nav
+            id={menu.id}
+            aria-label="Menu"
+            className={cn(
+              "animate-fadeIn absolute inset-x-0 top-full border border-border bg-background px-4 py-2 shadow-2xl shadow-black md:hidden",
+              home && "mx-3 mt-2 rounded-3xl border-border-strong px-5",
+            )}
+          >
             <ul>
               {[...links, ...(signedIn ? [] : [{ href: "/login", label: "Log in" }])].map(({ href, label }) => (
                 <li key={href} className="border-b border-border last:border-0">

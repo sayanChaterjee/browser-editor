@@ -42,18 +42,14 @@ export default async function RootLayout({
 
   return (
     <html lang="en" className="dark" suppressHydrationWarning={true}>
-      <body
-        className={`${play.variable} ${geistMono.variable} antialiased`}
-      >
+      <body className={`${play.variable} ${geistMono.variable} antialiased`}>
         <GlobalSecurity />
         <BackendBusy />
         <ServerGate />
         <Suspense>
           <NavigationProgress />
         </Suspense>
-        <DeviceRestriction>
-          {children}
-        </DeviceRestriction>
+        <DeviceRestriction>{children}</DeviceRestriction>
       </body>
     </html>
   );

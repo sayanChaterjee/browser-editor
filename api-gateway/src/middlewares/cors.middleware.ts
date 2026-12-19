@@ -6,8 +6,8 @@ import logger from '../config/logger';
  * Normalize origin by removing trailing slash and converting to lowercase
  */
 function normalizeOrigin(origin: string): string {
-    if (!origin) return '';
-    return origin.replace(/\/$/, '').toLowerCase();
+  if (!origin) return '';
+  return origin.replace(/\/$/, '').toLowerCase();
 }
 
 /**
@@ -15,10 +15,10 @@ function normalizeOrigin(origin: string): string {
  * Handles trailing slashes, case sensitivity, and port variations
  */
 function isAllowedOrigin(origin: string | undefined, allowedOrigins: string[]): boolean {
-    if (!origin) return true; // Allow requests without origin (e.g., Postman)
+  if (!origin) return true; // Allow requests without origin (e.g., Postman)
 
-    const normalized = normalizeOrigin(origin);
-    return allowedOrigins.some(allowed => normalizeOrigin(allowed) === normalized);
+  const normalized = normalizeOrigin(origin);
+  return allowedOrigins.some((allowed) => normalizeOrigin(allowed) === normalized);
 }
 
 /**
@@ -29,28 +29,28 @@ function isAllowedOrigin(origin: string | undefined, allowedOrigins: string[]): 
  * - Runs BEFORE auth/proxy middleware
  */
 export function corsMiddleware(req: Request, res: Response, next: NextFunction) {
-    const origin = req.headers.origin;
-    const allowedOrigins = config.ALLOWED_ORIGINS.split(',').map(o => o.trim());
+  const origin = req.headers.origin;
+  const allowedOrigins = config.ALLOWED_ORIGINS.split(',').map((o) => o.trim());
 
-    // Set CORS headers for all responses
-    if (origin && isAllowedOrigin(origin, allowedOrigins)) {
-        res.setHeader('Access-Control-Allow-Origin', origin);
-        res.setHeader('Access-Control-Allow-Credentials', 'true');
-    }
+  // Set CORS headers for all responses
+  if (origin && isAllowedOrigin(origin, allowedOrigins)) {
+    res.setHeader('Access-Control-Allow-Origin', origin);
+    res.setHeader('Access-Control-Allow-Credentials', 'true');
+  }
 
-    // Handle preflight requests
-    if (req.method === 'OPTIONS') {
-        res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, PATCH, OPTIONS');
-        res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, X-Correlation-ID, Cookie');
-        res.setHeader('Access-Control-Max-Age', '86400'); // 24 hours
-        res.setHeader('Vary', 'Origin');
-
-        logger.info(`Preflight request from origin: ${origin}`);
-        return res.status(204).end();
-    }
-
-    // Set Vary header for caching
+  // Handle preflight requests
+  if (req.method === 'OPTIONS') {
+    res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, PATCH, OPTIONS');
+    res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, X-Correlation-ID, Cookie');
+    res.setHeader('Access-Control-Max-Age', '86400'); // 24 hours
     res.setHeader('Vary', 'Origin');
 
-    next();
+    logger.info(`Preflight request from origin: ${origin}`);
+    return res.status(204).end();
+  }
+
+  // Set Vary header for caching
+  res.setHeader('Vary', 'Origin');
+
+  next();
 }

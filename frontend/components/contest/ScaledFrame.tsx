@@ -35,7 +35,13 @@ export default function ScaledFrame({ html, css, js, title, width, contest }: Pr
           className="absolute top-0 origin-top-left bg-white"
           style={{ width, height: box.height / scale, left: (box.width - width * scale) / 2, transform: `scale(${scale})` }}
         >
-          <PreviewFrame html={buildPreviewDocument({ html, css, js })} sandbox="allow-scripts" contest={contest} title={title} className="block h-full w-full border-none" />
+          <PreviewFrame
+            html={buildPreviewDocument({ html, css, js })}
+            sandbox="allow-scripts"
+            contest={contest}
+            title={title}
+            className="block h-full w-full border-none"
+          />
         </div>
       )}
     </div>

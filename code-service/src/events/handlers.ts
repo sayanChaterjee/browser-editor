@@ -54,10 +54,7 @@ async function onUserRegistered({ data }: UserRegisteredV1) {
 // which owns strikes. $max makes it idempotent and immune to out-of-order delivery.
 async function onStrikeRecorded({ data }: StrikeRecordedV1) {
   if (!isValidObjectId(data.projectId)) return;
-  const result = await Project.updateOne(
-    { _id: data.projectId, userId: data.userId },
-    { $max: { warningCount: data.strikeCount } },
-  );
+  const result = await Project.updateOne({ _id: data.projectId, userId: data.userId }, { $max: { warningCount: data.strikeCount } });
   if (result.modifiedCount > 0) await dropCached(`project:${data.projectId}`);
 }
 

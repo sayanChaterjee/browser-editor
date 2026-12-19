@@ -30,10 +30,11 @@ type Work = { userId: string; projectId: string };
 /** The projects people used in these contests and in no other (strikes and snapshots are per project). */
 async function workIn(contestIds: string[], session?: ClientSession): Promise<Work[]> {
   const fields = { _id: 0, userId: 1, projectId: 1 };
-  const find = async (filter: object) => [
-    ...await Participant.find({ ...filter, projectId: { $ne: null } }, fields, { session }).lean(),
-    ...await Submission.find(filter, fields, { session }).lean(),
-  ].map(({ userId, projectId }): Work => ({ userId, projectId: projectId! }));
+  const find = async (filter: object) =>
+    [
+      ...(await Participant.find({ ...filter, projectId: { $ne: null } }, fields, { session }).lean()),
+      ...(await Submission.find(filter, fields, { session }).lean()),
+    ].map(({ userId, projectId }): Work => ({ userId, projectId: projectId! }));
   const key = (work: Work) => `${work.userId}:${work.projectId}`;
 
   const mine = new Map((await find({ contestId: { $in: contestIds } })).map((work) => [key(work), work]));

@@ -39,6 +39,10 @@ test('a token for another service is refused', async () => {
 });
 
 test('a token signed with any other key is refused', async () => {
-  const forged = signUserToken(generateKeyPairSync('ed25519').privateKey, { id: 'admin', name: '', email: 'admin@example.com', role: 'admin' }, 'code-service');
+  const forged = signUserToken(
+    generateKeyPairSync('ed25519').privateKey,
+    { id: 'admin', name: '', email: 'admin@example.com', role: 'admin' },
+    'code-service',
+  );
   assert.equal((await whoAmI({ 'x-user-token': forged })).status, 401);
 });

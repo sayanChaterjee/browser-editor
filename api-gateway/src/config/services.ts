@@ -177,7 +177,7 @@ class ServiceProxy {
           volumeThreshold: 10,
           // How long requests fail fast before one is let through to try the service again
           resetTimeout: BREAKER_RESET_MS,
-        }
+        },
       );
 
       breaker.fallback((req: Request, res: Response) => {
@@ -186,10 +186,13 @@ class ServiceProxy {
         logger.warn(`${service.name} timed out or its circuit breaker is open; answering 503`);
 
         // Always an error: a save that didn't happen must not look like one that did
-        return res.status(503).set('Retry-After', String(BREAKER_RESET_MS / 1000)).json({
-          message: `Service ${service.name} is temporarily unavailable. Please try again later.`,
-          status: 503
-        });
+        return res
+          .status(503)
+          .set('Retry-After', String(BREAKER_RESET_MS / 1000))
+          .json({
+            message: `Service ${service.name} is temporarily unavailable. Please try again later.`,
+            status: 503,
+          });
       });
 
       this.breakers.set(service.name, breaker);

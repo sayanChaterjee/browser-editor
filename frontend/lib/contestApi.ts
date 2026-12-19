@@ -23,7 +23,17 @@ export interface ContestLists {
 }
 
 export interface Room {
-  contest: { _id: string; title: string; startTime: string; endTime: string; phase: Phase; rules?: string; resultsPublished?: boolean; maxStrikes: number; allowExternalFiles: boolean };
+  contest: {
+    _id: string;
+    title: string;
+    startTime: string;
+    endTime: string;
+    phase: Phase;
+    rules?: string;
+    resultsPublished?: boolean;
+    maxStrikes: number;
+    allowExternalFiles: boolean;
+  };
   serverTime: string;
   participants: number;
   judging?: boolean;

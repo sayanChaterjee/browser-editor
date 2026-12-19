@@ -64,10 +64,12 @@ test('internal security: a missing secret fails closed', async () => {
 test('readiness: required dependencies gate it, optional ones are only reported', async () => {
   let mongoUp = true;
   const app = express();
-  app.use(healthRoutes('svc', {
-    mongo: { isUp: () => mongoUp, required: true },
-    kafka: { isUp: () => false, required: false },
-  }));
+  app.use(
+    healthRoutes('svc', {
+      mongo: { isUp: () => mongoUp, required: true },
+      kafka: { isUp: () => false, required: false },
+    }),
+  );
 
   await withServer(app, async (base) => {
     assert.equal((await fetch(`${base}/health`)).status, 200);

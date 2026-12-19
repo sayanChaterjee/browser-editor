@@ -16,11 +16,19 @@ const user = { id: 'u1', name: 'Ada', email: 'Ada@Example.com', role: 'user' as 
 const now = Date.UTC(2026, 0, 1);
 
 const rejects = (token: string, reason: RegExp, audience = 'code-service', at = now) =>
-  assert.throws(() => verifyUserToken(publicKey, token, audience, at), (err: Error) => err instanceof InvalidUserTokenError && reason.test(err.message));
+  assert.throws(
+    () => verifyUserToken(publicKey, token, audience, at),
+    (err: Error) => err instanceof InvalidUserTokenError && reason.test(err.message),
+  );
 
 test('a token signed for a service verifies there and names the user', () => {
   const token = signUserToken(privateKey, user, 'code-service', now);
-  assert.deepEqual(verifyUserToken(publicKey, token, 'code-service', now), { id: 'u1', name: 'Ada', email: 'ada@example.com', role: 'user' });
+  assert.deepEqual(verifyUserToken(publicKey, token, 'code-service', now), {
+    id: 'u1',
+    name: 'Ada',
+    email: 'ada@example.com',
+    role: 'user',
+  });
 });
 
 test('keys survive the one-line base64 form used in env vars', () => {
@@ -45,7 +53,9 @@ test('tokens issued in the future are refused', () => {
 
 test('a tampered payload fails the signature check', () => {
   const [header, , signature] = signUserToken(privateKey, user, 'code-service', now).split('.');
-  const forged = Buffer.from(JSON.stringify({ iss: 'api-gateway', aud: 'code-service', sub: 'admin', iat: now / 1000, exp: now / 1000 + 60 })).toString('base64url');
+  const forged = Buffer.from(
+    JSON.stringify({ iss: 'api-gateway', aud: 'code-service', sub: 'admin', iat: now / 1000, exp: now / 1000 + 60 }),
+  ).toString('base64url');
   rejects(`${header}.${forged}.${signature}`, /signature/);
 });
 

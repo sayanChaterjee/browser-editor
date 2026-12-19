@@ -6,4 +6,3 @@ export const TOPICS = {
   contestEvents: 'contest.events',
   deadLetter: 'dead-letter',
 } as const;
-

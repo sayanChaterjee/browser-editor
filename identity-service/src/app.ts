@@ -25,11 +25,13 @@ import { syncOwnerRoles } from './lib/roles';
 
 const app = express();
 
-app.set("trust proxy", true);
+app.set('trust proxy', true);
 
-app.use(helmet({
-  crossOriginResourcePolicy: { policy: "cross-origin" }
-}));
+app.use(
+  helmet({
+    crossOriginResourcePolicy: { policy: 'cross-origin' },
+  }),
+);
 
 app.use(metrics.httpMetrics);
 app.use(cookieParser());
@@ -60,7 +62,6 @@ app.use('/users', requireGateway, userRouter);
 // Health checks and metrics
 app.use('/', indexRouter);
 
-
 app.use(errorHandler);
 
 (async () => {
@@ -80,9 +81,7 @@ app.use(errorHandler);
     await syncOwnerRoles().catch((err) => logger.error(`Owner role sync failed: ${err.message}`));
 
     const server = app.listen(config.PORT, '0.0.0.0', () => {
-      logger.info(
-        `${config.SERVICE_NAME} is running on http://0.0.0.0:${config.PORT}`,
-      );
+      logger.info(`${config.SERVICE_NAME} is running on http://0.0.0.0:${config.PORT}`);
     });
 
     setupGracefulShutdown(server, logger, {

@@ -79,8 +79,7 @@ export default function ContestWorkspace({ contest, projectId: linkedProject, cl
   const [submitting, setSubmitting] = useState(false);
   const [submitRetrying, setSubmitRetrying] = useState(false);
 
-  const secondsLeft = () =>
-    Math.max(0, Math.floor((new Date(contest.endTime).getTime() - (Date.now() + clockOffsetMs)) / 1000));
+  const secondsLeft = () => Math.max(0, Math.floor((new Date(contest.endTime).getTime() - (Date.now() + clockOffsetMs)) / 1000));
 
   const { timeLeft, setTimeLeft, startTimer, stopTimer, formatTime } = useContestTimer(0, () => finish("time"));
 
@@ -102,7 +101,13 @@ export default function ContestWorkspace({ contest, projectId: linkedProject, cl
 
   // Local copy every 2 s and a full save to the server every 10 s
   const { syncFailed } = useEditorPersistence({
-    ...code, timeLeft, projectName, projectId, userId, contestStarted: started, isLoading: loading,
+    ...code,
+    timeLeft,
+    projectName,
+    projectId,
+    userId,
+    contestStarted: started,
+    isLoading: loading,
   });
 
   // Load: who I am, my contest project, its code (a newer local copy wins), and the question
@@ -237,15 +242,34 @@ export default function ContestWorkspace({ contest, projectId: linkedProject, cl
         className={cn("h-[calc(100vh-48px)]", (showWarningModal || returnDeadline !== null) && "pointer-events-none blur-sm")}
         code={code}
         onChange={setCode}
-        contest={{ allowExternalFiles: contest.allowExternalFiles, onInsert: (chars, kind) => (kind === "pasted" ? activity.recordPasted(chars) : activity.recordTyped(chars)) }}
+        contest={{
+          allowExternalFiles: contest.allowExternalFiles,
+          onInsert: (chars, kind) => (kind === "pasted" ? activity.recordPasted(chars) : activity.recordTyped(chars)),
+        }}
         toolbar={
           <div className="flex h-11 items-center gap-2 border-b border-border px-3">
             <Button size="sm" variant="ghost" onClick={() => setPanel((p) => (p === "question" ? null : "question"))}>
-              {panel === "question" ? <><Eye /> Preview</> : <><FileQuestion /> Question</>}
+              {panel === "question" ? (
+                <>
+                  <Eye /> Preview
+                </>
+              ) : (
+                <>
+                  <FileQuestion /> Question
+                </>
+              )}
             </Button>
             {contest.rules && (
               <Button size="sm" variant="ghost" onClick={() => setPanel((p) => (p === "rules" ? null : "rules"))}>
-                {panel === "rules" ? <><Eye /> Preview</> : <><ScrollText /> Rules</>}
+                {panel === "rules" ? (
+                  <>
+                    <Eye /> Preview
+                  </>
+                ) : (
+                  <>
+                    <ScrollText /> Rules
+                  </>
+                )}
               </Button>
             )}
             <Button size="sm" variant="primary" className="ml-auto" onClick={askToSubmit} disabled={submitting}>

@@ -73,7 +73,12 @@ export function createLoginLockout(
       return withFallback(
         'status',
         async () => {
-          const [count, ttl] = await redis.multi().get(key).ttl(key).exec().then((replies) => replies!.map(([, value]) => value));
+          const [count, ttl] = await redis
+            .multi()
+            .get(key)
+            .ttl(key)
+            .exec()
+            .then((replies) => replies!.map(([, value]) => value));
           return Number(count ?? 0) >= maxFailures
             ? { locked: true, retryAfterSeconds: Math.max(1, Number(ttl)) }
             : { locked: false, retryAfterSeconds: 0 };

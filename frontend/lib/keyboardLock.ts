@@ -11,7 +11,9 @@ const ANSWER_MS = 15_000;
 
 /** Resolves once Escape is held, or can't be. Await it before strikes count: the browser may ask. */
 export async function holdEscape(): Promise<void> {
-  const held = keyboard()?.lock?.(["Escape"]).catch(() => {});
+  const held = keyboard()
+    ?.lock?.(["Escape"])
+    .catch(() => {});
   await Promise.race([held, new Promise((resolve) => setTimeout(resolve, ANSWER_MS))]);
 }
 

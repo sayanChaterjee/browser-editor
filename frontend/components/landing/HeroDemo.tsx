@@ -86,7 +86,11 @@ function typed(file: number, chars: number) {
 export default function HeroDemo({ href, action }: { href: string; action: string }) {
   // Starts with the HTML written, so the server's picture is complete and nothing flashes
   const [{ file, chars }, setPosition] = useState({ file: 0, chars: LENGTHS[0] });
-  const reduced = useSyncExternalStore(subscribeReduced, () => window.matchMedia(REDUCED).matches, () => false);
+  const reduced = useSyncExternalStore(
+    subscribeReduced,
+    () => window.matchMedia(REDUCED).matches,
+    () => false,
+  );
   const [choice, setChoice] = useState<boolean | null>(null);
   const playing = choice ?? !reduced;
 
@@ -104,7 +108,10 @@ export default function HeroDemo({ href, action }: { href: string; action: strin
   useEffect(() => {
     if (!playing || !visible) return;
     const timer = setTimeout(
-      () => setPosition((at) => (at.chars < LENGTHS[at.file] ? { ...at, chars: at.chars + 1 } : { file: (at.file + 1) % FILES.length, chars: 0 })),
+      () =>
+        setPosition((at) =>
+          at.chars < LENGTHS[at.file] ? { ...at, chars: at.chars + 1 } : { file: (at.file + 1) % FILES.length, chars: 0 },
+        ),
       done ? HOLD_MS : KEY_MS,
     );
     return () => clearTimeout(timer);
@@ -124,7 +131,8 @@ export default function HeroDemo({ href, action }: { href: string; action: strin
     if (!visible) return;
     const onKey = (e: KeyboardEvent) => {
       const here = e.target === document.body || rootRef.current?.contains(e.target as Node);
-      if (here && !e.altKey && !e.ctrlKey && !e.metaKey && (e.key === "ArrowLeft" || e.key === "ArrowRight")) stepRef.current(e.key === "ArrowLeft" ? -1 : 1);
+      if (here && !e.altKey && !e.ctrlKey && !e.metaKey && (e.key === "ArrowLeft" || e.key === "ArrowRight"))
+        stepRef.current(e.key === "ArrowLeft" ? -1 : 1);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -136,13 +144,17 @@ export default function HeroDemo({ href, action }: { href: string; action: strin
   const css = file === 0 ? 0 : file === 1 ? complete : FILES[1].lines.length;
   const joined = file === 2 && done;
 
-  const round = "flex size-9 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-accent hover:text-foreground";
+  const round =
+    "flex size-9 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-accent hover:text-foreground";
 
   return (
-    <div ref={rootRef} className="rounded-[28px] border border-border-strong bg-background/90 p-2 text-left shadow-2xl shadow-black backdrop-blur">
+    <div
+      ref={rootRef}
+      className="rounded-[28px] border border-border-strong bg-background/90 p-2 text-left shadow-2xl shadow-black backdrop-blur"
+    >
       <p className="sr-only">
-        A demo of the editor: a small event card is written in HTML, styled with CSS and given a working button with JavaScript,
-        while the preview beside the code updates.
+        A demo of the editor: a small event card is written in HTML, styled with CSS and given a working button with JavaScript, while the
+        preview beside the code updates.
       </p>
       <div aria-hidden className="grid overflow-hidden rounded-[20px] bg-muted sm:grid-cols-2">
         {/* As tall as the longest file, so nothing below moves while it types */}
@@ -154,7 +166,9 @@ export default function HeroDemo({ href, action }: { href: string; action: strin
             {lines.map((line, index) => (
               <div key={index} className="h-6">
                 {line.map(([text, colour], i) => (
-                  <span key={i} className={colour && COLOURS[colour]}>{text}</span>
+                  <span key={i} className={colour && COLOURS[colour]}>
+                    {text}
+                  </span>
                 ))}
                 {index === cursorLine && playing && <span className="ml-px inline-block h-4 w-px translate-y-0.5 bg-foreground" />}
               </div>
@@ -175,7 +189,10 @@ export default function HeroDemo({ href, action }: { href: string; action: strin
               <p className={cn("text-xl font-bold", html < 2 && "invisible")}>Space Week</p>
               <p className={cn("mt-1 text-sm", html < 3 && "invisible")}>Two days left to join.</p>
               <span
-                className={cn("mt-3 inline-block border border-neutral-500 bg-neutral-100 px-3 py-1 text-[13px] text-black transition-all duration-300 motion-reduce:transition-none", html < 4 && "invisible")}
+                className={cn(
+                  "mt-3 inline-block border border-neutral-500 bg-neutral-100 px-3 py-1 text-[13px] text-black transition-all duration-300 motion-reduce:transition-none",
+                  html < 4 && "invisible",
+                )}
                 style={{ borderRadius: css >= 7 ? 99 : 3 }}
               >
                 {joined ? "You're in" : "Join"}
@@ -186,14 +203,45 @@ export default function HeroDemo({ href, action }: { href: string; action: strin
       </div>
 
       <div className="flex items-center gap-1 px-2 pb-1 pt-3 sm:px-3" role="group" aria-label="Demo">
-        <button type="button" aria-label="Previous file" onClick={() => open((file + FILES.length - 1) % FILES.length)} className={cn(round, "max-[400px]:hidden")}><ChevronLeft className="size-4" /></button>
+        <button
+          type="button"
+          aria-label="Previous file"
+          onClick={() => open((file + FILES.length - 1) % FILES.length)}
+          className={cn(round, "max-[400px]:hidden")}
+        >
+          <ChevronLeft className="size-4" />
+        </button>
         {FILES.map(({ name }, index) => (
-          <button key={name} type="button" aria-label={`Show ${name}`} aria-pressed={file === index} onClick={() => open(index)} className="group flex h-9 min-w-6 shrink-0 items-center justify-center px-1">
-            <span className={cn("h-1.5 rounded-full transition-all motion-reduce:transition-none", file === index ? "w-7 bg-foreground" : "w-1.5 bg-subtle-foreground group-hover:bg-foreground")} />
+          <button
+            key={name}
+            type="button"
+            aria-label={`Show ${name}`}
+            aria-pressed={file === index}
+            onClick={() => open(index)}
+            className="group flex h-9 min-w-6 shrink-0 items-center justify-center px-1"
+          >
+            <span
+              className={cn(
+                "h-1.5 rounded-full transition-all motion-reduce:transition-none",
+                file === index ? "w-7 bg-foreground" : "w-1.5 bg-subtle-foreground group-hover:bg-foreground",
+              )}
+            />
           </button>
         ))}
-        <button type="button" aria-label="Next file" onClick={() => open((file + 1) % FILES.length)} className={cn(round, "max-[400px]:hidden")}><ChevronRight className="size-4" /></button>
-        <button type="button" onClick={() => setChoice(!playing)} aria-label={playing ? "Pause the demo" : "Play the demo"} className={round}>
+        <button
+          type="button"
+          aria-label="Next file"
+          onClick={() => open((file + 1) % FILES.length)}
+          className={cn(round, "max-[400px]:hidden")}
+        >
+          <ChevronRight className="size-4" />
+        </button>
+        <button
+          type="button"
+          onClick={() => setChoice(!playing)}
+          aria-label={playing ? "Pause the demo" : "Play the demo"}
+          className={round}
+        >
           {playing ? <Pause className="size-3.5" /> : <Play className="size-3.5" />}
         </button>
         <p className="mx-auto hidden items-center gap-1.5 text-[13px] text-muted-foreground sm:flex">

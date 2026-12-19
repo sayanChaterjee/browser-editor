@@ -51,23 +51,26 @@ export function useContestActivity({ contestStarted, projectId, code }: Props) {
   }, []);
 
   /** Sends a heartbeat now; `final` (at submit) always includes the code if it changed. */
-  const flush = useCallback(async (final = false) => {
-    if (!projectId) return;
-    const sent = body(final);
-    pending.current = empty();
-    try {
-      await reportActivity(projectId, sent);
-      startSent.current = true;
-      if (sent.snapshot) lastSnapshot.current = { code: sent.snapshot, at: Date.now() };
-    } catch {
-      // Keep the counts for the next heartbeat
-      const p = pending.current;
-      p.typedChars += sent.typedChars;
-      p.pastedChars += sent.pastedChars;
-      p.pasteCount += sent.pasteCount;
-      p.largestPaste = Math.max(p.largestPaste, sent.largestPaste);
-    }
-  }, [projectId, body]);
+  const flush = useCallback(
+    async (final = false) => {
+      if (!projectId) return;
+      const sent = body(final);
+      pending.current = empty();
+      try {
+        await reportActivity(projectId, sent);
+        startSent.current = true;
+        if (sent.snapshot) lastSnapshot.current = { code: sent.snapshot, at: Date.now() };
+      } catch {
+        // Keep the counts for the next heartbeat
+        const p = pending.current;
+        p.typedChars += sent.typedChars;
+        p.pastedChars += sent.pastedChars;
+        p.pasteCount += sent.pasteCount;
+        p.largestPaste = Math.max(p.largestPaste, sent.largestPaste);
+      }
+    },
+    [projectId, body],
+  );
 
   /** For the window closing: a beacon outlives the page */
   const flushBeacon = useCallback(() => {

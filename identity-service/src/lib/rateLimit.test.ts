@@ -17,11 +17,13 @@ const auth = betterAuth({
 async function statuses(count: number, path: string, ip: string, body?: object) {
   const seen: Record<number, number> = {};
   for (let i = 0; i < count; i++) {
-    const res = await auth.handler(new Request(`${ORIGIN}/api/auth${path}`, {
-      method: body ? 'POST' : 'GET',
-      headers: { 'x-client-ip': ip, origin: ORIGIN, ...(body && { 'content-type': 'application/json' }) },
-      body: body && JSON.stringify(body),
-    }));
+    const res = await auth.handler(
+      new Request(`${ORIGIN}/api/auth${path}`, {
+        method: body ? 'POST' : 'GET',
+        headers: { 'x-client-ip': ip, origin: ORIGIN, ...(body && { 'content-type': 'application/json' }) },
+        body: body && JSON.stringify(body),
+      }),
+    );
     seen[res.status] = (seen[res.status] ?? 0) + 1;
   }
   return seen;

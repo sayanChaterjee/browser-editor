@@ -21,12 +21,27 @@ before(async () => {
     app.get('/health', (req, res) => res.send('OK'));
     return app;
   };
-  servers.push(await listen(fake('identity', (res) => res.json({ status: 'ready' })), PORTS.identity));
-  servers.push(await listen(fake('code', (res) => res.status(503).json({ status: 'not_ready' })), PORTS.code));
-  servers.push(await listen(fake('contest', (res) => {
-    if (contestWakes) res.json({ status: 'ready' });
-    // else: never answers
-  }), PORTS.contest));
+  servers.push(
+    await listen(
+      fake('identity', (res) => res.json({ status: 'ready' })),
+      PORTS.identity,
+    ),
+  );
+  servers.push(
+    await listen(
+      fake('code', (res) => res.status(503).json({ status: 'not_ready' })),
+      PORTS.code,
+    ),
+  );
+  servers.push(
+    await listen(
+      fake('contest', (res) => {
+        if (contestWakes) res.json({ status: 'ready' });
+        // else: never answers
+      }),
+      PORTS.contest,
+    ),
+  );
 });
 
 after(async () => {

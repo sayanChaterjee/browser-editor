@@ -71,8 +71,8 @@ userRouter.post('/warning/:userId', requireAdmin, async (req: Request, res: Resp
  */
 async function setBanned(userId: string, banned: boolean, saveEvent: (session: ClientSession) => Promise<void>) {
   await mongoose.connection.transaction(async (session) => {
-    await mongoose.connection.db!
-      .collection('user')
+    await mongoose.connection
+      .db!.collection('user')
       .updateOne({ _id: new ObjectId(userId) }, { $set: { banned, updatedAt: new Date() } }, { session });
     await saveEvent(session);
   });
@@ -93,11 +93,16 @@ userRouter.post('/admin/:userId/ban', requireAdmin, async (req: Request, res: Re
   }
 
   await setBanned(user.id, true, (session) =>
-    publishUserEvent('user.banned.v1', {
-      userId: user.id,
-      bannedBy: req.userContext!.id,
-      bannedAt: new Date().toISOString(),
-    }, session));
+    publishUserEvent(
+      'user.banned.v1',
+      {
+        userId: user.id,
+        bannedBy: req.userContext!.id,
+        bannedAt: new Date().toISOString(),
+      },
+      session,
+    ),
+  );
   await adapter.deleteUserSessions(user.id);
   try {
     await forgetUserSessions(redis, user.id);
@@ -116,11 +121,16 @@ userRouter.post('/admin/:userId/unban', requireAdmin, async (req: Request, res: 
   if (!user) return void res.status(404).json({ message: 'User not found' });
 
   await setBanned(user.id, false, (session) =>
-    publishUserEvent('user.unbanned.v1', {
-      userId: user.id,
-      unbannedBy: req.userContext!.id,
-      unbannedAt: new Date().toISOString(),
-    }, session));
+    publishUserEvent(
+      'user.unbanned.v1',
+      {
+        userId: user.id,
+        unbannedBy: req.userContext!.id,
+        unbannedAt: new Date().toISOString(),
+      },
+      session,
+    ),
+  );
   logger.info(`User ${user.id} unbanned by ${req.userContext!.email}`);
   res.json({ ...toUserResponse(user), banned: false });
 });

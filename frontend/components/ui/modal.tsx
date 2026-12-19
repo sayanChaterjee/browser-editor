@@ -27,10 +27,7 @@ export function Modal({
       <div
         role="dialog"
         aria-modal="true"
-        className={cn(
-          "animate-fadeIn w-full max-w-md rounded-xl border border-border bg-card shadow-2xl shadow-black",
-          className,
-        )}
+        className={cn("animate-fadeIn w-full max-w-md rounded-xl border border-border bg-card shadow-2xl shadow-black", className)}
       >
         {children}
       </div>

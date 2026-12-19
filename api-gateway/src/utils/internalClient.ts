@@ -11,38 +11,38 @@ import logger from '../config/logger';
 const internalClient = axios.create();
 
 internalClient.interceptors.request.use(
-    (config) => {
-        // 1. Attach Internal Security Secret
-        const internalSecret = process.env.INTERNAL_GATEWAY_SECRET;
-        if (internalSecret && config.headers) {
-            config.headers['x-internal-secret'] = internalSecret;
-        }
-
-        // 2. Attach Correlation ID
-        const correlationId = getCorrelationId();
-        if (correlationId && config.headers) {
-            config.headers['x-correlation-id'] = correlationId;
-        }
-
-        return config;
-    },
-    (error) => {
-        return Promise.reject(error);
+  (config) => {
+    // 1. Attach Internal Security Secret
+    const internalSecret = process.env.INTERNAL_GATEWAY_SECRET;
+    if (internalSecret && config.headers) {
+      config.headers['x-internal-secret'] = internalSecret;
     }
+
+    // 2. Attach Correlation ID
+    const correlationId = getCorrelationId();
+    if (correlationId && config.headers) {
+      config.headers['x-correlation-id'] = correlationId;
+    }
+
+    return config;
+  },
+  (error) => {
+    return Promise.reject(error);
+  },
 );
 
 internalClient.interceptors.response.use(
-    (response) => response,
-    (error) => {
-        const correlationId = getCorrelationId();
-        logger.error(`Internal Axios request failed${correlationId ? ` [CID: ${correlationId}]` : ''}:`, {
-            url: error.config?.url,
-            method: error.config?.method,
-            status: error.response?.status,
-            message: error.message,
-        });
-        return Promise.reject(error);
-    }
+  (response) => response,
+  (error) => {
+    const correlationId = getCorrelationId();
+    logger.error(`Internal Axios request failed${correlationId ? ` [CID: ${correlationId}]` : ''}:`, {
+      url: error.config?.url,
+      method: error.config?.method,
+      status: error.response?.status,
+      message: error.message,
+    });
+    return Promise.reject(error);
+  },
 );
 
 export default internalClient;

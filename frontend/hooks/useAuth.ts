@@ -13,36 +13,36 @@ const RETRY_MS = [2_000, 4_000, 8_000, 15_000, 30_000];
  * user to the login page.
  */
 export function useAuth() {
-    const session = useBetterSession();
-    const unknown = !!session.error && !session.data;
+  const session = useBetterSession();
+  const unknown = !!session.error && !session.data;
 
-    const attempt = useRef(0);
-    const { error, refetch } = session;
-    useEffect(() => {
-        if (!error) {
-            attempt.current = 0;
-            return;
-        }
-        const wait = RETRY_MS[Math.min(attempt.current, RETRY_MS.length - 1)];
-        const timer = setTimeout(() => {
-            attempt.current++;
-            refetch();
-        }, wait);
-        // Or at once, when the servers are back (lib/serverStatus)
-        const now = () => refetch();
-        window.addEventListener(SERVERS_READY_EVENT, now);
-        return () => {
-            clearTimeout(timer);
-            window.removeEventListener(SERVERS_READY_EVENT, now);
-        };
-    }, [error, refetch]);
-
-    return {
-        user: session.data?.user || null,
-        isLoading: session.isPending,
-        isAuthenticated: !!session.data?.user,
-        // Neither signed in nor out as far as we know: the last check failed
-        unknown,
-        session: session.data,
+  const attempt = useRef(0);
+  const { error, refetch } = session;
+  useEffect(() => {
+    if (!error) {
+      attempt.current = 0;
+      return;
+    }
+    const wait = RETRY_MS[Math.min(attempt.current, RETRY_MS.length - 1)];
+    const timer = setTimeout(() => {
+      attempt.current++;
+      refetch();
+    }, wait);
+    // Or at once, when the servers are back (lib/serverStatus)
+    const now = () => refetch();
+    window.addEventListener(SERVERS_READY_EVENT, now);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener(SERVERS_READY_EVENT, now);
     };
+  }, [error, refetch]);
+
+  return {
+    user: session.data?.user || null,
+    isLoading: session.isPending,
+    isAuthenticated: !!session.data?.user,
+    // Neither signed in nor out as far as we know: the last check failed
+    unknown,
+    session: session.data,
+  };
 }

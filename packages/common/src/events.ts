@@ -8,7 +8,10 @@ import { backoffDelay, RetryOptions } from './retry';
 
 /** The send side of a producer (ManagedProducer in services, a fake in tests). */
 export interface EventSender {
-  send(record: { topic: string; messages: { key?: string | Buffer | null; value: string | Buffer; headers?: IHeaders }[] }): Promise<unknown>;
+  send(record: {
+    topic: string;
+    messages: { key?: string | Buffer | null; value: string | Buffer; headers?: IHeaders }[];
+  }): Promise<unknown>;
 }
 
 interface EventLike {
@@ -104,7 +107,9 @@ export function createEventHandler<E extends EventLike>(options: EventHandlerOpt
         lastError = err instanceof Error ? err : new Error(String(err));
         if (attempt < maxAttempts) {
           const delay = backoffDelay(attempt, retry);
-          logger.warn(`[${topic}] ${event.type} ${event.eventId} failed (attempt ${attempt}), retrying in ${delay}ms: ${errorMessage(err)}`);
+          logger.warn(
+            `[${topic}] ${event.type} ${event.eventId} failed (attempt ${attempt}), retrying in ${delay}ms: ${errorMessage(err)}`,
+          );
           await sleep(delay);
           // Long retries must not get this consumer evicted from its group
           await payload.heartbeat();

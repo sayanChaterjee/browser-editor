@@ -124,13 +124,16 @@ const COLUMNS: Column[] = [
 
 /** The entry list as CSV; a contest with a rubric gets ranks, scores and a column per criterion. */
 export function entriesCsv(rows: EntryRow[], rubric: ICriterion[] = []): string {
-  const grading: Column[] = rubric.length === 0 ? [] : [
-    ['Rank', (r) => r.rank],
-    [`Score (of ${rubric.reduce((sum, c) => sum + c.maxPoints, 0)})`, (r) => r.score],
-    ...rubric.map((c, i): Column => [`${c.title} (of ${c.maxPoints})`, (r) => r.points?.[i] ?? null]),
-    ['Judges', (r) => r.scoreCount],
-    ['Comments', (r) => r.comments.join('\n')],
-  ];
+  const grading: Column[] =
+    rubric.length === 0
+      ? []
+      : [
+          ['Rank', (r) => r.rank],
+          [`Score (of ${rubric.reduce((sum, c) => sum + c.maxPoints, 0)})`, (r) => r.score],
+          ...rubric.map((c, i): Column => [`${c.title} (of ${c.maxPoints})`, (r) => r.points?.[i] ?? null]),
+          ['Judges', (r) => r.scoreCount],
+          ['Comments', (r) => r.comments.join('\n')],
+        ];
   const columns = [...COLUMNS.slice(0, 3), ...grading, ...COLUMNS.slice(3)];
   const lines = [columns.map(([title]) => csvCell(title)), ...rows.map((row) => columns.map(([, value]) => csvCell(value(row))))];
   // The byte-order mark makes Excel read it as UTF-8 (names with accents, other scripts)

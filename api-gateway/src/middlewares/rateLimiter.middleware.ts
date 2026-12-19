@@ -18,7 +18,10 @@ export class FallbackStore implements Store {
   private options?: Options;
   private readonly memory = new MemoryStore();
 
-  constructor(prefix: string, private readonly limiter: string) {
+  constructor(
+    prefix: string,
+    private readonly limiter: string,
+  ) {
     this.prefix = prefix;
   }
 
@@ -53,19 +56,31 @@ export class FallbackStore implements Store {
   }
 
   increment(key: string): Promise<ClientRateLimitInfo> {
-    return this.either((store) => store.increment(key), () => this.memory.increment(key));
+    return this.either(
+      (store) => store.increment(key),
+      () => this.memory.increment(key),
+    );
   }
 
   get(key: string): Promise<ClientRateLimitInfo | undefined> {
-    return this.either((store) => store.get(key), () => this.memory.get(key));
+    return this.either(
+      (store) => store.get(key),
+      () => this.memory.get(key),
+    );
   }
 
   async decrement(key: string): Promise<void> {
-    await this.either((store) => store.decrement(key), () => this.memory.decrement(key));
+    await this.either(
+      (store) => store.decrement(key),
+      () => this.memory.decrement(key),
+    );
   }
 
   async resetKey(key: string): Promise<void> {
-    await this.either((store) => store.resetKey(key), () => this.memory.resetKey(key));
+    await this.either(
+      (store) => store.resetKey(key),
+      () => this.memory.resetKey(key),
+    );
   }
 
   shutdown() {
@@ -74,10 +89,12 @@ export class FallbackStore implements Store {
 }
 
 // Counts the rejection, then sends the standard 429 response
-const rejectWith = (limiter: string): Options['handler'] => (req, res, next, options) => {
-  rateLimitRejections.inc({ limiter });
-  res.status(options.statusCode).send(options.message);
-};
+const rejectWith =
+  (limiter: string): Options['handler'] =>
+  (req, res, next, options) => {
+    rateLimitRejections.inc({ limiter });
+    res.status(options.statusCode).send(options.message);
+  };
 
 const common: Partial<Options> = {
   standardHeaders: 'draft-7',

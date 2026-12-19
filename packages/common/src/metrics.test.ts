@@ -56,8 +56,7 @@ test('dependency gauge mirrors readiness checks', async () => {
   registerDependencyGauge(metrics, { redis: { isUp: () => redisUp, required: true } });
 
   await withServer(app, async (base) => {
-    const read = async () =>
-      (await fetch(`${base}/metrics`, { headers: { authorization: 'Bearer t0ken' } })).text();
+    const read = async () => (await fetch(`${base}/metrics`, { headers: { authorization: 'Bearer t0ken' } })).text();
     assert.match(await read(), /dependency_up\{dependency="redis",required="true",service="svc"\} 1/);
     redisUp = false;
     assert.match(await read(), /dependency_up\{dependency="redis",required="true",service="svc"\} 0/);

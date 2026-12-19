@@ -20,7 +20,8 @@ const RELEASE = `if redis.call('get', KEYS[1]) == ARGV[1] then return redis.call
  * `projectIdOf` finds the project's id (kept in res.locals.projectId). A project that doesn't
  * exist yet is locked by its name. Keys include the user, so nobody can block someone else's.
  */
-export const conflictLock = (projectIdOf: (req: Request) => string | undefined | Promise<string | undefined>) =>
+export const conflictLock =
+  (projectIdOf: (req: Request) => string | undefined | Promise<string | undefined>) =>
   async (req: Request, res: Response, next: NextFunction) => {
     // Without Redis there is no lock to take; saves go straight to MongoDB meanwhile
     if (!redisUp()) return next();
@@ -48,7 +49,8 @@ export const conflictLock = (projectIdOf: (req: Request) => string | undefined |
       // 'close' follows every response, finished or not. Never throws: a rejected release would
       // be an unhandled rejection (process exit); without Redis the lock simply expires.
       const release = () => void redis.eval(RELEASE, 1, lockKey, owner).catch(() => {});
-      if (res.destroyed) release(); // the client left while waiting
+      if (res.destroyed)
+        release(); // the client left while waiting
       else res.on('close', release);
 
       next();

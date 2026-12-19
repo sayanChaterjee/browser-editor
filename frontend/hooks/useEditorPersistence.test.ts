@@ -7,7 +7,15 @@ import { useEditorPersistence } from "./useEditorPersistence";
 vi.mock("../lib/indexedDB", () => ({ saveLocalProject: vi.fn(async () => {}) }));
 const SAVE = "/api/v1/code/save";
 const contest = {
-  html: "a", css: "b", js: "c", timeLeft: 90, projectName: "Final", projectId: "p1", userId: "u1", contestStarted: true, isLoading: false,
+  html: "a",
+  css: "b",
+  js: "c",
+  timeLeft: 90,
+  projectName: "Final",
+  projectId: "p1",
+  userId: "u1",
+  contestStarted: true,
+  isLoading: false,
 };
 
 beforeEach(() => {

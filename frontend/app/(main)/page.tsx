@@ -29,12 +29,18 @@ function FloatingCards() {
     <div aria-hidden className="hidden min-[1240px]:block">
       <div className={cn(card, "-left-56 top-8 w-56 -rotate-4")}>
         <p className="text-[11px] uppercase tracking-[0.16em] text-muted-foreground">Your score</p>
-        <p className="mt-1.5 text-3xl font-bold tabular-nums">18 <span className="text-base font-normal text-muted-foreground">/ 20</span></p>
-        <div className="mt-2.5 h-1.5 rounded-full bg-secondary"><div className="h-full w-[90%] rounded-full bg-linear-to-r from-brand to-brand-2" /></div>
+        <p className="mt-1.5 text-3xl font-bold tabular-nums">
+          18 <span className="text-base font-normal text-muted-foreground">/ 20</span>
+        </p>
+        <div className="mt-2.5 h-1.5 rounded-full bg-secondary">
+          <div className="h-full w-[90%] rounded-full bg-linear-to-r from-brand to-brand-2" />
+        </div>
         <p className="mt-2.5 text-[13px] text-muted-foreground">Landing page sprint</p>
       </div>
       <div className={cn(card, "-left-48 bottom-2 w-48 rotate-3")}>
-        <p className="flex items-center gap-2 text-sm"><span className="size-1.5 rounded-full bg-success" /> Saved</p>
+        <p className="flex items-center gap-2 text-sm">
+          <span className="size-1.5 rounded-full bg-success" /> Saved
+        </p>
         <p className="mt-1 font-mono text-[12px] text-muted-foreground">index.html, just now</p>
       </div>
       <div className={cn(card, "-right-56 top-6 w-56 rotate-4")}>
@@ -91,7 +97,11 @@ export default async function Home() {
           <p className="mx-auto mt-6 max-w-xl text-pretty text-lg leading-[1.65] text-muted-foreground">
             Practise with an instant preview and nothing to install. Then race the clock in contests judged by people.
           </p>
-          {signedIn && <div className="flex justify-center"><NextContest /></div>}
+          {signedIn && (
+            <div className="flex justify-center">
+              <NextContest />
+            </div>
+          )}
 
           <div className="relative mx-auto mt-14 max-w-3xl">
             <FloatingCards />
@@ -111,15 +121,22 @@ export default async function Home() {
         </section>
 
         <section id="results" aria-labelledby="results-title" className="relative isolate scroll-mt-20 py-28">
-          <div aria-hidden className="bg-grid absolute inset-0 -z-10 [mask-image:linear-gradient(to_bottom,transparent,black_30%,black_70%,transparent)]" />
+          <div
+            aria-hidden
+            className="bg-grid absolute inset-0 -z-10 [mask-image:linear-gradient(to_bottom,transparent,black_30%,black_70%,transparent)]"
+          />
           <div aria-hidden className="absolute inset-0 -z-10 bg-radial-[ellipse_42%_46%_at_50%_48%] from-brand/30 to-transparent" />
           <div className={WIDTH}>
-            <h2 id="results-title" className="text-center text-[12px] uppercase tracking-[0.16em] text-muted-foreground">Fast when everyone saves at once</h2>
+            <h2 id="results-title" className="text-center text-[12px] uppercase tracking-[0.16em] text-muted-foreground">
+              Fast when everyone saves at once
+            </h2>
             <dl className="reveal mt-8 grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-border-strong bg-border-strong lg:grid-cols-4">
               {NUMBERS.map(({ value, label }) => (
                 <div key={value} className="flex flex-col-reverse justify-end bg-card p-5 sm:p-8">
                   <dt className="mt-2 text-sm leading-5 text-muted-foreground sm:text-[15px]">{label}</dt>
-                  <dd className="bg-linear-to-br from-foreground to-foreground/60 bg-clip-text text-3xl font-bold tabular-nums tracking-tight text-transparent sm:text-5xl">{value}</dd>
+                  <dd className="bg-linear-to-br from-foreground to-foreground/60 bg-clip-text text-3xl font-bold tabular-nums tracking-tight text-transparent sm:text-5xl">
+                    {value}
+                  </dd>
                 </div>
               ))}
             </dl>
@@ -129,7 +146,8 @@ export default async function Home() {
 
         <section id="features" className={cn(WIDTH, "scroll-mt-20 py-24")}>
           <SectionIntro label="Made with care" title="Made for practice, ready for contests.">
-            It&apos;s the same editor for both, so nothing is new on the day. The details below are the ones you notice when they&apos;re missing.
+            It&apos;s the same editor for both, so nothing is new on the day. The details below are the ones you notice when they&apos;re
+            missing.
           </SectionIntro>
           <FeatureGrid />
         </section>
@@ -145,7 +163,10 @@ export default async function Home() {
             <p className="mx-auto mt-5 max-w-md text-balance text-lg text-neutral-700">
               {signedIn ? "Your projects are waiting in practice." : "Sign up with Google and a starter project is ready for you."}
             </p>
-            <Link href={start.href} className="mt-9 inline-flex h-12 items-center gap-2.5 rounded-full bg-background px-7 text-base text-foreground transition-colors hover:bg-neutral-800">
+            <Link
+              href={start.href}
+              className="mt-9 inline-flex h-12 items-center gap-2.5 rounded-full bg-background px-7 text-base text-foreground transition-colors hover:bg-neutral-800"
+            >
               {start.label} <ArrowRight className="size-4" aria-hidden />
             </Link>
           </div>
@@ -157,11 +178,15 @@ export default async function Home() {
           <Logo />
           <nav aria-label="Footer">
             <ul className="-mx-3 flex flex-wrap text-sm text-muted-foreground">
-              {[...HOME_SECTIONS, ...(signedIn ? [{ href: "/contests", label: "Contests" }] : [{ href: "/login", label: "Log in" }])].map(({ href, label }) => (
-                <li key={href}>
-                  <Link href={href} className="inline-flex min-h-10 items-center px-3 hover:text-foreground">{label}</Link>
-                </li>
-              ))}
+              {[...HOME_SECTIONS, ...(signedIn ? [{ href: "/contests", label: "Contests" }] : [{ href: "/login", label: "Log in" }])].map(
+                ({ href, label }) => (
+                  <li key={href}>
+                    <Link href={href} className="inline-flex min-h-10 items-center px-3 hover:text-foreground">
+                      {label}
+                    </Link>
+                  </li>
+                ),
+              )}
             </ul>
           </nav>
         </div>

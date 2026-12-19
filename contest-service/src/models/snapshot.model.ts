@@ -12,15 +12,18 @@ export interface ISnapshot {
   chars: number;
 }
 
-const SnapshotSchema = new Schema<ISnapshot>({
-  userId: { type: String, required: true },
-  projectId: { type: String, required: true },
-  at: { type: Date, required: true },
-  html: { type: String, default: '' },
-  css: { type: String, default: '' },
-  js: { type: String, default: '' },
-  chars: { type: Number, required: true },
-}, { versionKey: false });
+const SnapshotSchema = new Schema<ISnapshot>(
+  {
+    userId: { type: String, required: true },
+    projectId: { type: String, required: true },
+    at: { type: Date, required: true },
+    html: { type: String, default: '' },
+    css: { type: String, default: '' },
+    js: { type: String, default: '' },
+    chars: { type: Number, required: true },
+  },
+  { versionKey: false },
+);
 
 SnapshotSchema.index({ userId: 1, projectId: 1, at: 1 });
 

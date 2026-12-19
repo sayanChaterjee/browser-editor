@@ -26,40 +26,29 @@ export default function RegisterPage() {
     confirm: "",
   });
 
-
   const validateUsername = (value: string) => {
-    if (value.length < 3)
-      return "Username must be at least 3 characters";
+    if (value.length < 3) return "Username must be at least 3 characters";
     return "";
   };
 
+  const validatePassword = (value: string) => {
+    if (value.length < 6) return "Password must be at least 6 characters";
 
-const validatePassword = (value: string) => {
-  if (value.length < 6)
-    return "Password must be at least 6 characters";
+    if (!/(?=.*[a-z])/.test(value)) return "Password must contain a lowercase letter";
 
-  if (!/(?=.*[a-z])/.test(value))
-    return "Password must contain a lowercase letter";
+    if (!/(?=.*[A-Z])/.test(value)) return "Password must contain an uppercase letter";
 
-  if (!/(?=.*[A-Z])/.test(value))
-    return "Password must contain an uppercase letter";
+    if (!/(?=.*\d)/.test(value)) return "Password must contain a number";
 
-  if (!/(?=.*\d)/.test(value))
-    return "Password must contain a number";
+    if (!/(?=.*[@$!%*?&#_])/.test(value)) return "Password must contain a special character";
 
-  if (!/(?=.*[@$!%*?&#_])/.test(value))
-    return "Password must contain a special character";
-
-  return "";
-};
-
+    return "";
+  };
 
   const validateConfirm = (value: string) => {
     if (value !== password) return "Passwords do not match";
     return "";
   };
-
-
 
   const handleRegister = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -77,7 +66,7 @@ const validatePassword = (value: string) => {
 
     try {
       const { signUp } = await import("../../../lib/auth-client");
-      
+
       const generatedEmail = `${username}@local.host`;
       const result = await signUp.email({
         email: generatedEmail,
@@ -100,10 +89,7 @@ const validatePassword = (value: string) => {
     }
   };
 
-  const isFormValid =
-    !validateUsername(username) &&
-    !validatePassword(password) &&
-    !validateConfirm(confirm);
+  const isFormValid = !validateUsername(username) && !validatePassword(password) && !validateConfirm(confirm);
 
   // Going to Google can take a few seconds (the page navigates away when it's ready)
   const [googleLoading, setGoogleLoading] = useState(false);
@@ -124,7 +110,9 @@ const validatePassword = (value: string) => {
   return (
     <AuthCard
       title="Create your account"
-      subtitle={EMAIL_PASSWORD_AUTH ? "Start coding in seconds. No setup needed." : "Sign up with your Google account. It takes a few seconds."}
+      subtitle={
+        EMAIL_PASSWORD_AUTH ? "Start coding in seconds. No setup needed." : "Sign up with your Google account. It takes a few seconds."
+      }
       footer={
         <>
           Already have an account?{" "}
@@ -171,9 +159,7 @@ const validatePassword = (value: string) => {
               />
               <FieldError>{errors.password}</FieldError>
               {!errors.password && (
-                <p className="mt-1.5 text-[12px] text-subtle-foreground">
-                  6+ characters with upper and lower case, a number and a symbol.
-                </p>
+                <p className="mt-1.5 text-[12px] text-subtle-foreground">6+ characters with upper and lower case, a number and a symbol.</p>
               )}
             </div>
             <div>

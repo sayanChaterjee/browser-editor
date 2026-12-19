@@ -15,10 +15,7 @@ const PARAGRAPH_SEPARATOR = String.fromCharCode(0x2029);
 
 /** A JS string literal that is safe inside <script> (no "</script>" or line separators). */
 const scriptString = (value: string) =>
-  JSON.stringify(value)
-    .replace(/</g, "\\u003c")
-    .split(LINE_SEPARATOR).join("\\u2028")
-    .split(PARAGRAPH_SEPARATOR).join("\\u2029");
+  JSON.stringify(value).replace(/</g, "\\u003c").split(LINE_SEPARATOR).join("\\u2028").split(PARAGRAPH_SEPARATOR).join("\\u2029");
 
 /** Runs the user's code after parsing, so it can find its elements; errors go to console.error. */
 function userCodeRunner(js: string): string {
