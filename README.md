@@ -154,6 +154,7 @@ cd frontend && npm install && npm run dev   # http://localhost:3005
 ## Testing
 
 ```bash
+npm run format        # Prettier, the frontend included; CI checks it
 npm run lint && npm run typecheck
 REDIS_TEST_URL=redis://localhost:6379/15 MONGO_TEST_URL=mongodb://localhost:27017/test npm test
 scripts/smoke.sh

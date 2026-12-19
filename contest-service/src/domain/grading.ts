@@ -58,7 +58,9 @@ export async function setGrading(contestId: string, settings: GradingSettings, n
 
   // Someone who worked in the contest can't judge it
   const working = await Participant.find({
-    contestId, projectId: { $ne: null }, userId: { $in: settings.judges.map((j) => j.userId) },
+    contestId,
+    projectId: { $ne: null },
+    userId: { $in: settings.judges.map((j) => j.userId) },
   }).lean();
   if (working.length) {
     const names = settings.judges.filter((j) => working.some((p) => p.userId === j.userId)).map((j) => j.name);
@@ -72,7 +74,7 @@ export async function setGrading(contestId: string, settings: GradingSettings, n
     { $set: settings },
     QUIET,
   );
-  if (updated.matchedCount === 0) throw new ContestError(409, 'The rubric can\'t change once scoring has started');
+  if (updated.matchedCount === 0) throw new ContestError(409, "The rubric can't change once scoring has started");
   return gradingOf(contestId, now);
 }
 
@@ -87,10 +89,7 @@ async function judging(contestId: string, judge: Person & { isAdmin: boolean }, 
 /** What the grading screen needs: the target, the rubric and the entries with the judge's own marks. */
 export async function judgingOf(contestId: string, judge: Person & { isAdmin: boolean }, now = new Date()) {
   const contest = await judging(contestId, judge, now);
-  const [{ entries }, mine] = await Promise.all([
-    entriesOf(contestId, now),
-    Score.find({ contestId, judgeId: judge.id }).lean(),
-  ]);
+  const [{ entries }, mine] = await Promise.all([entriesOf(contestId, now), Score.find({ contestId, judgeId: judge.id }).lean()]);
   const marks = new Map(mine.map((s) => [s.submissionId, { points: s.points, comment: s.comment }]));
   return {
     contest: { ...summary(contest, now), rules: contest.rules ?? '' },
@@ -98,7 +97,10 @@ export async function judgingOf(contestId: string, judge: Person & { isAdmin: bo
     rubric: criteria(contest.rubric),
     judgesPerEntry: contest.judgesPerEntry,
     // Where this judge starts, so several judges don't all begin with the same entry
-    judgeIndex: Math.max(0, contest.judges.findIndex((j) => j.userId === judge.id)),
+    judgeIndex: Math.max(
+      0,
+      contest.judges.findIndex((j) => j.userId === judge.id),
+    ),
     judgeCount: Math.max(1, contest.judges.length),
     // Names but no emails, and how many judges have marked an entry but not their marks: they
     // would sway the next one
@@ -131,7 +133,7 @@ export async function saveScore(
 ) {
   await judging(contestId, judge, now);
   const entry = await entryOf(contestId, submissionId);
-  if (entry.userId === judge.id) throw new ContestError(403, 'You can\'t score your own entry');
+  if (entry.userId === judge.id) throw new ContestError(403, "You can't score your own entry");
 
   await mongoose.connection.transaction(async (session) => {
     // Writing to the contest makes this conflict with a rubric change or publishing at the same time
@@ -140,7 +142,7 @@ export async function saveScore(
       { $inc: { scoresSaved: 1 } },
       { ...QUIET, session, returnDocument: 'after' },
     );
-    if (!contest) throw new ContestError(409, 'The results are published, so scores can\'t change');
+    if (!contest) throw new ContestError(409, "The results are published, so scores can't change");
     if (contest.rubric.length === 0) throw new ContestError(409, 'This contest has no rubric yet');
     if (points.length !== contest.rubric.length) throw new ContestError(400, 'Give points for every criterion');
     contest.rubric.forEach((criterion, i) => {
@@ -179,7 +181,7 @@ export async function publishResults(contestId: string, published: boolean, now 
 /** The leaderboard, and the user's own marks and comments. For participants, once published. */
 export async function resultsFor(contestId: string, user: Person & { isAdmin: boolean }, now = new Date()) {
   const contest = await contestOf(contestId);
-  if (!contest.resultsPublishedAt) throw new ContestError(404, 'The results aren\'t published yet');
+  if (!contest.resultsPublishedAt) throw new ContestError(404, "The results aren't published yet");
   const { entries } = await entriesOf(contestId, now);
   const me = entries.find((e) => e.userId === user.id);
   if (!me && !user.isAdmin && !isJudge(contest, user.id)) throw new ContestError(403, 'Results are for participants');
@@ -191,12 +193,12 @@ export async function resultsFor(contestId: string, user: Person & { isAdmin: bo
       .map((e) => ({ rank: e.rank!, name: e.name ?? 'Participant', score: e.score!, timeTaken: e.timeTaken, me: e.userId === user.id })),
     mine: me?.rank
       ? {
-        rank: me.rank,
-        score: me.score!,
-        criteria: contest.rubric.map((c, i) => ({ title: c.title, maxPoints: c.maxPoints, points: me.points![i] })),
-        // Without the judges' names
-        comments: me.comments,
-      }
+          rank: me.rank,
+          score: me.score!,
+          criteria: contest.rubric.map((c, i) => ({ title: c.title, maxPoints: c.maxPoints, points: me.points![i] })),
+          // Without the judges' names
+          comments: me.comments,
+        }
       : null,
   };
 }

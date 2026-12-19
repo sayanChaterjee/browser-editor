@@ -17,17 +17,20 @@ export interface IParticipant {
   disqualified?: boolean;
 }
 
-const ParticipantSchema = new Schema<IParticipant>({
-  contestId: { type: String, required: true },
-  userId: { type: String, required: true },
-  name: { type: String, default: null },
-  email: { type: String, default: null },
-  joinedAt: { type: Date, required: true },
-  projectId: { type: String, default: null },
-  startedAt: { type: Date, default: null },
-  submittedAt: { type: Date, default: null },
-  disqualified: { type: Boolean, default: false },
-}, { versionKey: false });
+const ParticipantSchema = new Schema<IParticipant>(
+  {
+    contestId: { type: String, required: true },
+    userId: { type: String, required: true },
+    name: { type: String, default: null },
+    email: { type: String, default: null },
+    joinedAt: { type: Date, required: true },
+    projectId: { type: String, default: null },
+    startedAt: { type: Date, default: null },
+    submittedAt: { type: Date, default: null },
+    disqualified: { type: Boolean, default: false },
+  },
+  { versionKey: false },
+);
 
 ParticipantSchema.index({ contestId: 1, userId: 1 }, { unique: true });
 ParticipantSchema.index({ userId: 1 });

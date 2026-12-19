@@ -1,11 +1,11 @@
-'use client';
+"use client";
 
-import { useState } from 'react';
-import { Flame } from 'lucide-react';
-import { checkServers } from '@/lib/serverStatus';
-import { useServerStatus } from '@/hooks/useServerStatus';
-import { Button } from '@/components/ui/button';
-import { Spinner } from '@/components/ui/spinner';
+import { useState } from "react";
+import { Flame } from "lucide-react";
+import { checkServers } from "@/lib/serverStatus";
+import { useServerStatus } from "@/hooks/useServerStatus";
+import { Button } from "@/components/ui/button";
+import { Spinner } from "@/components/ui/spinner";
 
 /**
  * For organisers: wake every service a few minutes before a contest, so the first students in
@@ -14,13 +14,15 @@ import { Spinner } from '@/components/ui/spinner';
 export default function WarmUpServers() {
   const status = useServerStatus();
   const [asked, setAsked] = useState(false);
-  const waking = status.phase !== 'ready';
+  const waking = status.phase !== "ready";
 
   return (
     <div className="flex items-center gap-3">
       {asked && (
         <span role="status" className="text-[13px] text-muted-foreground">
-          {waking ? 'Waking the servers…' : `All servers ready${status.checkedAt ? ` · checked ${new Date(status.checkedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}` : ''}`}
+          {waking
+            ? "Waking the servers…"
+            : `All servers ready${status.checkedAt ? ` · checked ${new Date(status.checkedAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}` : ""}`}
         </span>
       )}
       <Button

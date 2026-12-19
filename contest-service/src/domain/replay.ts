@@ -51,7 +51,9 @@ export async function replayFor(submissionId: string) {
   const { userId, projectId } = submission;
   const [attempt, snapshots, contest] = await Promise.all([
     Attempt.findOne({ userId, projectId }).lean(),
-    Snapshot.find({ userId, projectId, at: { $lte: submission.createdAt } }, { at: 1, chars: 1 }).sort({ at: 1 }).lean(),
+    Snapshot.find({ userId, projectId, at: { $lte: submission.createdAt } }, { at: 1, chars: 1 })
+      .sort({ at: 1 })
+      .lean(),
     submission.contestId && isValidObjectId(submission.contestId)
       ? Contest.findById(submission.contestId, { title: 1, startTime: 1, endTime: 1, allowExternalFiles: 1 }).lean()
       : null,
@@ -69,11 +71,11 @@ export async function replayFor(submissionId: string) {
     },
     contest: contest
       ? {
-        title: contest.title,
-        startTime: contest.startTime.toISOString(),
-        endTime: contest.endTime.toISOString(),
-        allowExternalFiles: contest.allowExternalFiles ?? false,
-      }
+          title: contest.title,
+          startTime: contest.startTime.toISOString(),
+          endTime: contest.endTime.toISOString(),
+          allowExternalFiles: contest.allowExternalFiles ?? false,
+        }
       : null,
     timeline: (attempt?.activity?.timeline ?? [])
       .filter((point) => point.at <= submission.createdAt)

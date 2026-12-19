@@ -15,16 +15,19 @@ export interface IProject extends Document {
   updatedAt: Date;
 }
 
-const ProjectSchema: Schema = new Schema({
-  userId: { type: String, required: true },
-  name: { type: String, required: true },
-  html: { type: String, default: '' },
-  css: { type: String, default: '' },
-  js: { type: String, default: '' },
-  timeLeft: { type: Number, default: 180 * 60 },
-  warningCount: { type: Number, default: 0 },
-  contentUpdatedAt: { type: Date },
-}, { timestamps: true });
+const ProjectSchema: Schema = new Schema(
+  {
+    userId: { type: String, required: true },
+    name: { type: String, required: true },
+    html: { type: String, default: '' },
+    css: { type: String, default: '' },
+    js: { type: String, default: '' },
+    timeLeft: { type: Number, default: 180 * 60 },
+    warningCount: { type: Number, default: 0 },
+    contentUpdatedAt: { type: Date },
+  },
+  { timestamps: true },
+);
 
 // Allow multiple projects per user, but unique name per user
 ProjectSchema.index({ userId: 1, name: 1 }, { unique: true });

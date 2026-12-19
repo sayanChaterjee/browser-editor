@@ -24,7 +24,9 @@ export default function ContestBar({ title, timeLeft, lowTime, strikes, maxStrik
         </span>
       </div>
       <div className="flex items-center gap-2">
-        <span role="status" className="text-[13px]">{saveFailed && <SaveFailed />}</span>
+        <span role="status" className="text-[13px]">
+          {saveFailed && <SaveFailed />}
+        </span>
         <span
           className={cn(
             "flex items-center gap-1.5 rounded-md border px-2.5 py-1 font-mono text-[13px] tabular-nums",

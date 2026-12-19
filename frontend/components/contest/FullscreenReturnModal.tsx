@@ -19,7 +19,8 @@ export default function FullscreenReturnModal({ deadline, onReturn }: { deadline
       <div className="p-6">
         <h2 className="text-lg font-semibold tracking-tight text-foreground">You left full screen</h2>
         <p className="mt-2 text-sm leading-6 text-muted-foreground">
-          Return within <span className="font-medium tabular-nums text-warning">{seconds} s</span> and it doesn&apos;t count. After that it is a strike.
+          Return within <span className="font-medium tabular-nums text-warning">{seconds} s</span> and it doesn&apos;t count. After that it
+          is a strike.
         </p>
       </div>
       <ModalFooter>

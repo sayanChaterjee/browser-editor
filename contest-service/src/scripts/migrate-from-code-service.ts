@@ -32,7 +32,12 @@ async function main() {
     for (const collection of ['contests', 'submissions']) {
       const docs = await from.collection(collection).find().toArray();
       const existing = new Set(
-        (await to.collection(collection).find({}, { projection: { _id: 1 } }).toArray()).map((d) => String(d._id)),
+        (
+          await to
+            .collection(collection)
+            .find({}, { projection: { _id: 1 } })
+            .toArray()
+        ).map((d) => String(d._id)),
       );
       const missing = docs.filter((d) => !existing.has(String(d._id)));
       console.log(`  ${collection}: ${docs.length} in source, ${missing.length} to copy`);

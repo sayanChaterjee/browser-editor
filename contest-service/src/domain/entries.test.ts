@@ -90,7 +90,7 @@ test('entries are for admins, and only under their own contest', { skip }, async
   for (const path of ['entries', 'entries.csv', `entries/${mine._id}`]) {
     assert.equal((await call(`/${id}/${path}`, 'user')).status, 403, path);
   }
-  assert.equal((await (await call(`/${id}/entries/${mine._id}`, 'admin')).json() as any).html, '<p>mine</p>');
+  assert.equal(((await (await call(`/${id}/entries/${mine._id}`, 'admin')).json()) as any).html, '<p>mine</p>');
   for (const path of [`${id}/entries/${other._id}`, `${id}/entries/nope`, `${newId()}/entries`, 'nope/entries.csv']) {
     assert.equal((await call(`/${path}`, 'admin')).status, 404, path);
   }
@@ -103,12 +103,15 @@ test('entries are for admins, and only under their own contest', { skip }, async
 
 test('admins write the rules, and clearing a field in an edit empties it', { skip }, async () => {
   const body = { title: 'Rules', startTime: schedule.startTime.toISOString(), endTime: schedule.endTime.toISOString() };
-  const created = await (await call('/', 'admin', {
-    method: 'POST', body: { ...body, rules: '  One page.\nNo frameworks. ', imageUrl: 'https://example.com/t.png', html: '<p>t</p>' },
-  })).json() as any;
+  const created = (await (
+    await call('/', 'admin', {
+      method: 'POST',
+      body: { ...body, rules: '  One page.\nNo frameworks. ', imageUrl: 'https://example.com/t.png', html: '<p>t</p>' },
+    })
+  ).json()) as any;
   assert.equal(created.rules, 'One page.\nNo frameworks.');
 
-  const edited = await (await call(`/${created._id}`, 'admin', { method: 'PUT', body: { ...body, html: '<p>t</p>' } })).json() as any;
+  const edited = (await (await call(`/${created._id}`, 'admin', { method: 'PUT', body: { ...body, html: '<p>t</p>' } })).json()) as any;
   assert.deepEqual([edited.rules, edited.imageUrl, edited.html], ['', '', '<p>t</p>']);
   assert.equal((await call('/', 'admin', { method: 'POST', body: { ...body, rules: 'x'.repeat(5001) } })).status, 400);
 });

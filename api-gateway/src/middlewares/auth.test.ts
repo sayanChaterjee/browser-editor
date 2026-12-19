@@ -41,7 +41,12 @@ gateway.use(cookieParser());
 gateway.use(stripClientIdentity);
 gateway.use('/api/auth', sessionCacheInvalidation, (req, res) => res.json({ ok: true }));
 gateway.use('/api/v1', authMiddleware, (req, res) => {
-  res.json({ userId: req.user?.id, email: req.user?.email, role: req.user?.role, clientHeaders: [req.headers['x-user-id'], req.headers['x-user-token']] });
+  res.json({
+    userId: req.user?.id,
+    email: req.user?.email,
+    role: req.user?.role,
+    clientHeaders: [req.headers['x-user-id'], req.headers['x-user-token']],
+  });
 });
 
 let identityServer: Awaited<ReturnType<typeof listen>>;

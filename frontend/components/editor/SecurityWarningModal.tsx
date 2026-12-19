@@ -14,13 +14,7 @@ interface SecurityWarningModalProps {
   onSubmit: () => void;
 }
 
-export default function SecurityWarningModal({
-  isVisible,
-  strikeCount,
-  MAX_WARNINGS,
-  onResume,
-  onSubmit,
-}: SecurityWarningModalProps) {
+export default function SecurityWarningModal({ isVisible, strikeCount, MAX_WARNINGS, onResume, onSubmit }: SecurityWarningModalProps) {
   if (!isVisible) return null;
   const lastChance = strikeCount >= MAX_WARNINGS - 1;
 
@@ -40,7 +34,13 @@ export default function SecurityWarningModal({
         </p>
         <div className="mt-4 flex gap-1">
           {Array.from({ length: MAX_WARNINGS }, (_, i) => (
-            <span key={i} className={cn("h-1 flex-1 rounded-full", i < strikeCount ? (lastChance ? "bg-destructive" : "bg-warning") : "bg-border-strong")} />
+            <span
+              key={i}
+              className={cn(
+                "h-1 flex-1 rounded-full",
+                i < strikeCount ? (lastChance ? "bg-destructive" : "bg-warning") : "bg-border-strong",
+              )}
+            />
           ))}
         </div>
       </div>

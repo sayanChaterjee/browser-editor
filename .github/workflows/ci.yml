@@ -39,6 +39,8 @@ jobs:
             sleep 2
           done
           docker exec mongo mongosh --quiet --eval "while (!db.hello().isWritablePrimary) { sleep(500) }"
+      - name: Formatting (frontend too)
+        run: npm run format:check
       - name: Lint
         run: npm run lint
       - name: Type check

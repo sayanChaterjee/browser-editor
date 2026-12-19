@@ -52,22 +52,25 @@ export interface ISubmission extends Document {
   updatedAt: Date;
 }
 
-const SubmissionSchema: Schema = new Schema({
-  userId: { type: String, required: true },
-  projectId: { type: String, required: true },
-  contestId: { type: String, default: null },
-  html: { type: String, default: '' },
-  css: { type: String, default: '' },
-  js: { type: String, default: '' },
-  timeLeft: { type: Number, default: 0 },
-  timeTaken: { type: Number, default: 0 },
-  auto: { type: Boolean, default: false },
-  warningCount: { type: Number, default: 0 },
-  disqualified: { type: Boolean, default: false },
-  signals: { type: Schema.Types.Mixed, default: null },
-  flags: { type: [String], enum: FLAGS, default: [] },
-  fingerprint: { type: [Number], default: [], select: false },
-}, { timestamps: true });
+const SubmissionSchema: Schema = new Schema(
+  {
+    userId: { type: String, required: true },
+    projectId: { type: String, required: true },
+    contestId: { type: String, default: null },
+    html: { type: String, default: '' },
+    css: { type: String, default: '' },
+    js: { type: String, default: '' },
+    timeLeft: { type: Number, default: 0 },
+    timeTaken: { type: Number, default: 0 },
+    auto: { type: Boolean, default: false },
+    warningCount: { type: Number, default: 0 },
+    disqualified: { type: Boolean, default: false },
+    signals: { type: Schema.Types.Mixed, default: null },
+    flags: { type: [String], enum: FLAGS, default: [] },
+    fingerprint: { type: [Number], default: [], select: false },
+  },
+  { timestamps: true },
+);
 
 SubmissionSchema.index({ userId: 1 });
 SubmissionSchema.index({ projectId: 1 });

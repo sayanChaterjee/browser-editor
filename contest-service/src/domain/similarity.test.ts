@@ -45,7 +45,7 @@ test('identical code scores 1; unrelated code scores low', () => {
   assert.ok(similarity(fingerprint(original), fingerprint(unrelated)) < 0.1);
 });
 
-test('reformatting, comments and case changes don\'t hide a copy', () => {
+test("reformatting, comments and case changes don't hide a copy", () => {
   const disguised = original
     .replace(/\n\s*/g, ' ')
     .replace('function render', '/* my own work */ function render')

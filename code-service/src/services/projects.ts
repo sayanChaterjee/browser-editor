@@ -6,8 +6,17 @@ import { cacheLookups, redisFallbacks } from '../config/metrics';
 import { MAX_FILE_CHARS } from '../middlewares/body.middleware';
 import { CodeUtils } from '../utils/codeUtils';
 import {
-  bufferedEdit, bufferEdit, cachedList, cachedProject, cachedProjectId, cacheList, cacheProject,
-  Content, forgetProject, ProjectRecord, withLatestEdits,
+  bufferedEdit,
+  bufferEdit,
+  cachedList,
+  cachedProject,
+  cachedProjectId,
+  cacheList,
+  cacheProject,
+  Content,
+  forgetProject,
+  ProjectRecord,
+  withLatestEdits,
 } from './projectCache';
 import { contentUpdate, writeThrough } from './writeThrough';
 
@@ -15,7 +24,10 @@ import { contentUpdate, writeThrough } from './writeThrough';
  *  beyond the status a ProjectError suggests. */
 
 export class ProjectError extends Error {
-  constructor(public readonly status: number, message: string) {
+  constructor(
+    public readonly status: number,
+    message: string,
+  ) {
     super(message);
   }
 }
@@ -45,8 +57,7 @@ export async function listProjects(userId: string): Promise<ProjectRecord[]> {
 }
 
 /** Straight from MongoDB, for admins: without edits the flusher hasn't written yet. */
-export const allProjectsOf = (userId: string): Promise<IProject[]> =>
-  Project.find({ userId }).sort({ updatedAt: -1 }).exec();
+export const allProjectsOf = (userId: string): Promise<IProject[]> => Project.find({ userId }).sort({ updatedAt: -1 }).exec();
 
 export async function getProject(projectId: string, userId: string): Promise<ProjectRecord> {
   const fromCache = await cachedProject(projectId, userId);
@@ -92,15 +103,11 @@ export async function findProjectId(userId: string, name: string): Promise<strin
  * Creates or updates the user's project of this name. `knownId` is its id when already looked up.
  * Call with the project locked (conflictLock).
  */
-export async function saveProject(
-  userId: string,
-  { name, html, css, js, timeLeft }: z.infer<typeof saveSchema>,
-  knownId?: string,
-) {
+export async function saveProject(userId: string, { name, html, css, js, timeLeft }: z.infer<typeof saveSchema>, knownId?: string) {
   if (!name) throw new ProjectError(400, 'Project name is required');
 
   // Unknown to the lock means new, or created by the save it waited for: look again
-  let projectId = knownId ?? await findProjectId(userId, name);
+  let projectId = knownId ?? (await findProjectId(userId, name));
   const content: Content = { html: html || '', css: css || '', js: js || '', updatedAt: new Date().toISOString() };
 
   // A new project is created in MongoDB once, to get its id
@@ -122,11 +129,7 @@ export async function saveProject(
  * Changes part of a project: whole files, or RFC 6902 patches. Answers with what changed.
  * Call with the project locked (conflictLock): it reads the current content and writes it back.
  */
-export async function syncProject(
-  projectId: string,
-  userId: string,
-  { patches, html, css, js }: z.infer<typeof syncSchema>,
-) {
+export async function syncProject(projectId: string, userId: string, { patches, html, css, js }: z.infer<typeof syncSchema>) {
   const hasFiles = html !== undefined || css !== undefined || js !== undefined;
   if (!hasFiles && !patches) {
     throw new ProjectError(400, 'Invalid sync data: either patches or fragments must be provided');

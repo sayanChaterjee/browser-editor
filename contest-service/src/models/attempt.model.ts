@@ -40,29 +40,35 @@ export interface IAttempt {
   activity?: IActivity;
 }
 
-const ActivitySchema = new Schema<IActivity>({
-  heartbeats: { type: Number, default: 0 },
-  lastHeartbeatAt: { type: Date, default: null },
-  gaps: { type: Number, default: 0 },
-  offlineSeconds: { type: Number, default: 0 },
-  startChars: { type: Number, default: null },
-  typedChars: { type: Number, default: 0 },
-  pastedChars: { type: Number, default: 0 },
-  pasteCount: { type: Number, default: 0 },
-  largestPaste: { type: Number, default: 0 },
-  timeline: {
-    type: [{ at: Date, typed: Number, pasted: Number, largestPaste: Number, chars: Number, _id: false }],
-    default: undefined,
+const ActivitySchema = new Schema<IActivity>(
+  {
+    heartbeats: { type: Number, default: 0 },
+    lastHeartbeatAt: { type: Date, default: null },
+    gaps: { type: Number, default: 0 },
+    offlineSeconds: { type: Number, default: 0 },
+    startChars: { type: Number, default: null },
+    typedChars: { type: Number, default: 0 },
+    pastedChars: { type: Number, default: 0 },
+    pasteCount: { type: Number, default: 0 },
+    largestPaste: { type: Number, default: 0 },
+    timeline: {
+      type: [{ at: Date, typed: Number, pasted: Number, largestPaste: Number, chars: Number, _id: false }],
+      default: undefined,
+    },
   },
-}, { _id: false });
+  { _id: false },
+);
 
-const AttemptSchema = new Schema<IAttempt>({
-  userId: { type: String, required: true },
-  projectId: { type: String, required: true },
-  strikeCount: { type: Number, default: 0 },
-  limitReachedAt: { type: Date, default: null },
-  activity: { type: ActivitySchema, default: undefined },
-}, { timestamps: true });
+const AttemptSchema = new Schema<IAttempt>(
+  {
+    userId: { type: String, required: true },
+    projectId: { type: String, required: true },
+    strikeCount: { type: Number, default: 0 },
+    limitReachedAt: { type: Date, default: null },
+    activity: { type: ActivitySchema, default: undefined },
+  },
+  { timestamps: true },
+);
 
 AttemptSchema.index({ userId: 1, projectId: 1 }, { unique: true });
 

@@ -43,8 +43,14 @@ const newId = () => new mongoose.Types.ObjectId().toString();
 const refused = (status: number, promise: Promise<unknown>) =>
   assert.rejects(promise, (err: unknown) => err instanceof ContestError && err.status === status);
 
-const rubric = [{ title: 'Layout', maxPoints: 10 }, { title: 'Colours', maxPoints: 5 }];
-const judges = [{ userId: 'jo', name: 'Jo' }, { userId: 'kim', name: 'Kim' }];
+const rubric = [
+  { title: 'Layout', maxPoints: 10 },
+  { title: 'Colours', maxPoints: 5 },
+];
+const judges = [
+  { userId: 'jo', name: 'Jo' },
+  { userId: 'kim', name: 'Kim' },
+];
 const marks = (...points: number[]) => ({ points, comment: '' });
 
 /** A contest with an entry per [user, seconds]; returns its id and the entries' ids. */
@@ -55,7 +61,9 @@ async function contestWith(people: [string, number][], judgesPerEntry = 1) {
   for (const [userId, timeTaken] of people) {
     await join(id, person(userId), T0);
     const { projectId } = await setProject(id, userId, newId(), minutes(1));
-    entry[userId] = String((await Submission.create({ contestId: id, userId, projectId: projectId!, timeTaken, html: `<p>${userId}</p>` }))._id);
+    entry[userId] = String(
+      (await Submission.create({ contestId: id, userId, projectId: projectId!, timeTaken, html: `<p>${userId}</p>` }))._id,
+    );
   }
   await setGrading(id, { rubric, judges, judgesPerEntry }, AFTER);
   return { id, entry };
@@ -64,12 +72,25 @@ async function contestWith(people: [string, number][], judgesPerEntry = 1) {
 test('averages and ranks: by score, then time; ties share; unmarked and disqualified have none', () => {
   assert.equal(averageOf([]), null);
   assert.deepEqual(averageOf([{ points: [10, 4] }, { points: [7, 5] }]), { points: [8.5, 4.5], score: 13 });
-  const row = (userId: string, score: number | null, timeTaken: number, scoreCount = 1, disqualified = false) =>
-    ({ userId, score, timeTaken, scoreCount, disqualified });
-  const ranks = ranksOf([
-    row('slow', 9, 300), row('fast', 9, 100), row('best', 12, 900), row('tied', 9, 300), row('last', 1, 1),
-    row('none', null, 5, 0), row('banned', 15, 5, 1, true),
-  ], 1);
+  const row = (userId: string, score: number | null, timeTaken: number, scoreCount = 1, disqualified = false) => ({
+    userId,
+    score,
+    timeTaken,
+    scoreCount,
+    disqualified,
+  });
+  const ranks = ranksOf(
+    [
+      row('slow', 9, 300),
+      row('fast', 9, 100),
+      row('best', 12, 900),
+      row('tied', 9, 300),
+      row('last', 1, 1),
+      row('none', null, 5, 0),
+      row('banned', 15, 5, 1, true),
+    ],
+    1,
+  );
   assert.deepEqual(Object.fromEntries(ranks), { best: 1, fast: 2, slow: 3, tied: 3, last: 5 });
   assert.equal(ranksOf([row('half', 9, 1)], 2).size, 0, 'one of two judges is not enough');
 });
@@ -119,14 +140,31 @@ test('scores: checked against the rubric, replaced by the same judge, and they l
 });
 
 test('several judges scoring at once: every score is kept', { skip }, async () => {
-  const { id, entry } = await contestWith([['amy', 1], ['bob', 2], ['cat', 3]]);
-  await Promise.all(['jo', 'kim'].flatMap((judge) =>
-    Object.values(entry).map((submissionId) => saveScore(id, submissionId, person(judge), marks(5, 5), AFTER))));
-  assert.deepEqual((await entriesOf(id, AFTER)).entries.map((e) => e.scoreCount), [2, 2, 2]);
+  const { id, entry } = await contestWith([
+    ['amy', 1],
+    ['bob', 2],
+    ['cat', 3],
+  ]);
+  await Promise.all(
+    ['jo', 'kim'].flatMap((judge) =>
+      Object.values(entry).map((submissionId) => saveScore(id, submissionId, person(judge), marks(5, 5), AFTER)),
+    ),
+  );
+  assert.deepEqual(
+    (await entriesOf(id, AFTER)).entries.map((e) => e.scoreCount),
+    [2, 2, 2],
+  );
 });
 
 test('results: published only when everything is graded, then participants see them', { skip }, async () => {
-  const { id, entry } = await contestWith([['amy', 100], ['bob', 50], ['ban', 10]], 2);
+  const { id, entry } = await contestWith(
+    [
+      ['amy', 100],
+      ['bob', 50],
+      ['ban', 10],
+    ],
+    2,
+  );
   await Submission.updateOne({ _id: entry.ban }, { disqualified: true });
   await join(id, person('cat'), T0); // joined, no entry
   const score = (judge: string, who: string, points: number[], comment = '') =>
@@ -145,12 +183,21 @@ test('results: published only when everything is graded, then participants see t
 
   const amy = await resultsFor(id, person('amy'), AFTER);
   assert.equal(amy.maxScore, 15);
-  assert.deepEqual(amy.leaderboard.map((r) => [r.rank, r.name, r.score, r.me]), [
-    [1, 'Name of amy', 14, true], [2, 'Name of bob', 10.5, false],
-  ]);
+  assert.deepEqual(
+    amy.leaderboard.map((r) => [r.rank, r.name, r.score, r.me]),
+    [
+      [1, 'Name of amy', 14, true],
+      [2, 'Name of bob', 10.5, false],
+    ],
+  );
   assert.deepEqual(amy.mine, {
-    rank: 1, score: 14, comments: ['Lovely'],
-    criteria: [{ title: 'Layout', maxPoints: 10, points: 9.5 }, { title: 'Colours', maxPoints: 5, points: 4.5 }],
+    rank: 1,
+    score: 14,
+    comments: ['Lovely'],
+    criteria: [
+      { title: 'Layout', maxPoints: 10, points: 9.5 },
+      { title: 'Colours', maxPoints: 5, points: 4.5 },
+    ],
   });
   const bob = JSON.stringify(await resultsFor(id, person('bob'), AFTER));
   assert.ok(!bob.includes('Lovely') && !bob.includes('@example.com'), 'comments are private, emails never sent');
@@ -174,11 +221,13 @@ test('the routes: setup and publishing are for admins, judging for judges, input
   const { id, entry } = await contestWith([['amy', 100]]);
   await Contest.updateOne({ _id: id }, { judges: [{ userId: 'jo', name: 'Jo' }] });
   const call = async (who: string, method: string, path: string, body?: unknown, role: 'user' | 'admin' = 'user') =>
-    (await fetch(`http://127.0.0.1:${(server.address() as AddressInfo).port}/contest/${id}/${path}`, {
-      method,
-      headers: { 'x-user-token': userTokenFor(who, 'contest-service', role), 'content-type': 'application/json' },
-      body: body ? JSON.stringify(body) : undefined,
-    })).status;
+    (
+      await fetch(`http://127.0.0.1:${(server.address() as AddressInfo).port}/contest/${id}/${path}`, {
+        method,
+        headers: { 'x-user-token': userTokenFor(who, 'contest-service', role), 'content-type': 'application/json' },
+        body: body ? JSON.stringify(body) : undefined,
+      })
+    ).status;
   // This contest ended long ago or not yet, depending on today: make it the past
   await Contest.updateOne({ _id: id }, { startTime: new Date(Date.now() - 7200_000), endTime: new Date(Date.now() - 3600_000) });
 
@@ -190,7 +239,12 @@ test('the routes: setup and publishing are for admins, judging for judges, input
   }
   assert.equal(await call('amy', 'GET', `judging/${entry.amy}`), 403);
   assert.equal(await call('jo', 'GET', `judging/${entry.amy}`), 200);
-  for (const points of [[-1, 0], [1.3, 0], ['5', 0], [11, 0]]) {
+  for (const points of [
+    [-1, 0],
+    [1.3, 0],
+    ['5', 0],
+    [11, 0],
+  ]) {
     assert.equal(await call('jo', 'PUT', `judging/${entry.amy}`, { points }), 400, String(points));
   }
   assert.equal(await call('jo', 'PUT', `judging/${entry.amy}`, { points: [7.5, 5] }), 200);

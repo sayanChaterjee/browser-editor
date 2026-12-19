@@ -1,6 +1,7 @@
 // A part of the app that couldn't be downloaded: the connection dropped, or a new version was
 // deployed while the page was open. A fresh load fixes both.
-const CHUNK_FAILURE = /ChunkLoadError|Loading (CSS )?chunk|Failed to fetch dynamically imported module|Importing a module script failed|error loading dynamically imported module/i;
+const CHUNK_FAILURE =
+  /ChunkLoadError|Loading (CSS )?chunk|Failed to fetch dynamically imported module|Importing a module script failed|error loading dynamically imported module/i;
 const RELOADED_KEY = "framerush:reloadedAfterError";
 // One automatic reload per this long: if it fails again, the error page stays and waits
 const RELOAD_EVERY_MS = 60_000;

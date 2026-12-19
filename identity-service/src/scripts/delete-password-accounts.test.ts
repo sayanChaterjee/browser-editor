@@ -52,12 +52,23 @@ const protect = new Set(['admin@example.com']);
 
 test('dry run lists password-only users (admins kept) and changes nothing', { skip }, async () => {
   const { doomed, kept, counts } = await deletePasswordAccounts(dbs, protect, false);
-  assert.deepEqual(doomed.map((u) => u.name), ['old']);
-  assert.deepEqual(kept.map((u) => u.name), ['admin']);
+  assert.deepEqual(
+    doomed.map((u) => u.name),
+    ['old'],
+  );
+  assert.deepEqual(
+    kept.map((u) => u.name),
+    ['admin'],
+  );
   assert.deepEqual(counts, {
-    users: 1, 'auth.account': 1, 'auth.session': 1,
-    'code.projects': 1, 'code.submissions': 0,
-    'contest.submissions': 1, 'contest.participants': 1, 'contest.attempts': 0,
+    users: 1,
+    'auth.account': 1,
+    'auth.session': 1,
+    'code.projects': 1,
+    'code.submissions': 0,
+    'contest.submissions': 1,
+    'contest.participants': 1,
+    'contest.attempts': 0,
   });
   assert.equal(await dbs.auth.collection('user').countDocuments(), 4);
 });

@@ -1,4 +1,3 @@
-
 export interface ServiceConfig {
   path: string;
   url: string;

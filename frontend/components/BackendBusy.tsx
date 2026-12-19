@@ -73,7 +73,11 @@ function install() {
 if (typeof window !== "undefined") install();
 
 export default function BackendBusy() {
-  const busy = useSyncExternalStore(subscribe, () => waiting > 0, () => false);
+  const busy = useSyncExternalStore(
+    subscribe,
+    () => waiting > 0,
+    () => false,
+  );
   if (!busy) return null;
   return (
     <div

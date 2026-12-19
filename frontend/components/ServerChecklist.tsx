@@ -11,13 +11,11 @@ export default function ServerChecklist({ services, className }: { services: Rec
         const ready = services[name] === "ready";
         return (
           <li key={name} className="flex items-center gap-2.5 rounded-xl border border-border bg-card px-3.5 py-2.5 text-sm">
-            {ready ? (
-              <Check className="size-4 shrink-0 text-success" aria-hidden />
-            ) : (
-              <Spinner className="size-4 shrink-0" />
-            )}
+            {ready ? <Check className="size-4 shrink-0 text-success" aria-hidden /> : <Spinner className="size-4 shrink-0" />}
             <span className="text-foreground">{SERVICE_LABELS[name]}</span>
-            <span className={cn("ml-auto text-[12px]", ready ? "text-success" : "text-muted-foreground")}>{ready ? "Ready" : "Starting"}</span>
+            <span className={cn("ml-auto text-[12px]", ready ? "text-success" : "text-muted-foreground")}>
+              {ready ? "Ready" : "Starting"}
+            </span>
           </li>
         );
       })}

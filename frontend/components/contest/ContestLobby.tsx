@@ -34,32 +34,48 @@ export default function ContestLobby() {
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="text-3xl font-semibold tracking-tight text-foreground">Contests</h1>
-          <p className="mt-1 text-sm text-muted-foreground">Build the target against the clock. Join a room before the start and wait there.</p>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Build the target against the clock. Join a room before the start and wait there.
+          </p>
         </div>
         <Link href="/practice" className={buttonVariants({ variant: "secondary", size: "sm" })}>
           <Code2 /> Practice instead
         </Link>
       </div>
 
-      {error && <p className="mt-6 rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">{error}</p>}
-      {!lists && !error && <div className="flex justify-center py-16"><Spinner className="size-5" /></div>}
+      {error && (
+        <p className="mt-6 rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">{error}</p>
+      )}
+      {!lists && !error && (
+        <div className="flex justify-center py-16">
+          <Spinner className="size-5" />
+        </div>
+      )}
 
       {lists && (
         <>
           {lists.judging.length > 0 && (
             <Section title="You're judging" icon={Gavel}>
-              {lists.judging.map((c) => <JudgeCard key={c._id} contest={c} />)}
+              {lists.judging.map((c) => (
+                <JudgeCard key={c._id} contest={c} />
+              ))}
             </Section>
           )}
           <Section title="Live now" icon={Radio} empty="Nothing running right now.">
-            {lists.live.map((c) => <Card key={c._id} contest={c} />)}
+            {lists.live.map((c) => (
+              <Card key={c._id} contest={c} />
+            ))}
           </Section>
           <Section title="Upcoming" icon={CalendarClock} empty="No contests scheduled yet.">
-            {lists.upcoming.map((c) => <Card key={c._id} contest={c} />)}
+            {lists.upcoming.map((c) => (
+              <Card key={c._id} contest={c} />
+            ))}
           </Section>
           {lists.past.length > 0 && (
             <Section title="Past" icon={Trophy}>
-              {lists.past.map((c) => <Card key={c._id} contest={c} />)}
+              {lists.past.map((c) => (
+                <Card key={c._id} contest={c} />
+              ))}
             </Section>
           )}
         </>
@@ -68,7 +84,17 @@ export default function ContestLobby() {
   );
 }
 
-function Section({ title, icon: Icon, empty, children }: { title: string; icon: React.ElementType; empty?: string; children: React.ReactNode[] }) {
+function Section({
+  title,
+  icon: Icon,
+  empty,
+  children,
+}: {
+  title: string;
+  icon: React.ElementType;
+  empty?: string;
+  children: React.ReactNode[];
+}) {
   return (
     <section className="mt-10">
       <h2 className="flex items-center gap-2 text-[11px] font-medium uppercase tracking-wider text-subtle-foreground">
@@ -86,17 +112,36 @@ function Section({ title, icon: Icon, empty, children }: { title: string; icon: 
 function Card({ contest }: { contest: ContestRow }) {
   const { phase } = contest;
   // Judges can't take part; their card is in the section above
-  const action = contest.judging ? null :
-    phase === "ended"
-      ? contest.resultsPublished && contest.joined ? "See results" : contest.submitted ? "View" : null
-      : contest.submitted ? "View" : contest.joined ? "Back to the room" : phase === "live" ? "Join now" : "Join the room";
+  const action = contest.judging
+    ? null
+    : phase === "ended"
+      ? contest.resultsPublished && contest.joined
+        ? "See results"
+        : contest.submitted
+          ? "View"
+          : null
+      : contest.submitted
+        ? "View"
+        : contest.joined
+          ? "Back to the room"
+          : phase === "live"
+            ? "Join now"
+            : "Join the room";
 
   return (
     <div className={cn("flex flex-col rounded-xl border bg-card p-5", phase === "live" ? "border-success/30" : "border-border")}>
       <div className="flex items-start justify-between gap-3">
         <h3 className="font-medium text-foreground">{contest.title}</h3>
-        {phase === "live" && <Badge tone="success"><span className="size-1.5 animate-pulse rounded-full bg-success" /> Live</Badge>}
-        {contest.submitted && <Badge tone="info"><CheckCircle2 className="size-3" /> Submitted</Badge>}
+        {phase === "live" && (
+          <Badge tone="success">
+            <span className="size-1.5 animate-pulse rounded-full bg-success" /> Live
+          </Badge>
+        )}
+        {contest.submitted && (
+          <Badge tone="info">
+            <CheckCircle2 className="size-3" /> Submitted
+          </Badge>
+        )}
         {phase === "ended" && !contest.submitted && <Badge>{contest.joined ? "Not submitted" : "Ended"}</Badge>}
       </div>
       <p className="mt-1 text-[13px] text-muted-foreground">{formatSchedule(contest.startTime, contest.endTime)}</p>
@@ -109,7 +154,10 @@ function Card({ contest }: { contest: ContestRow }) {
       {action && (
         <Link
           href={`/contests/${contest._id}`}
-          className={cn(buttonVariants({ variant: phase === "live" && !contest.submitted ? "primary" : "secondary", size: "sm" }), "mt-4 self-start")}
+          className={cn(
+            buttonVariants({ variant: phase === "live" && !contest.submitted ? "primary" : "secondary", size: "sm" }),
+            "mt-4 self-start",
+          )}
         >
           {action} <ArrowRight />
         </Link>

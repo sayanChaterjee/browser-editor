@@ -29,7 +29,11 @@ export default function ServerGate() {
   const blocking = !OPEN_PAGES.includes(pathname ?? "");
   const [now, setNow] = useState(() => Date.now());
   // The portal needs document.body: only in the browser, after hydration
-  const mounted = useSyncExternalStore(noSubscription, () => true, () => false);
+  const mounted = useSyncExternalStore(
+    noSubscription,
+    () => true,
+    () => false,
+  );
 
   useEffect(() => {
     checkServers();
@@ -103,10 +107,15 @@ export default function ServerGate() {
         <ServerChecklist services={status.services} className="mt-7 text-left" />
 
         <div className="mt-6 h-1.5 overflow-hidden rounded-full bg-secondary" aria-hidden>
-          <div className="h-full rounded-full bg-linear-to-r from-brand to-brand-2 transition-[width] duration-500 motion-reduce:transition-none" style={{ width: `${Math.round(progress * 100)}%` }} />
+          <div
+            className="h-full rounded-full bg-linear-to-r from-brand to-brand-2 transition-[width] duration-500 motion-reduce:transition-none"
+            style={{ width: `${Math.round(progress * 100)}%` }}
+          />
         </div>
         <p className="mt-2 text-[13px] tabular-nums text-muted-foreground" role="status">
-          {status.phase === "checking" ? "Checking the servers…" : `Waiting ${Math.floor(elapsed / 60)}:${String(elapsed % 60).padStart(2, "0")}`}
+          {status.phase === "checking"
+            ? "Checking the servers…"
+            : `Waiting ${Math.floor(elapsed / 60)}:${String(elapsed % 60).padStart(2, "0")}`}
         </p>
 
         {slow && (

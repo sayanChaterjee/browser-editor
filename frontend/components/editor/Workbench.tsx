@@ -91,9 +91,7 @@ export default function Workbench({ code, onChange, toolbar, sidePanel, contest,
               <FileTabs
                 activeFile={activeFile}
                 onFormat={
-                  file.language === "markdown"
-                    ? undefined
-                    : () => editorRef.current?.getAction("editor.action.formatDocument")?.run()
+                  file.language === "markdown" ? undefined : () => editorRef.current?.getAction("editor.action.formatDocument")?.run()
                 }
               />
               <div className="flex-1 overflow-hidden">

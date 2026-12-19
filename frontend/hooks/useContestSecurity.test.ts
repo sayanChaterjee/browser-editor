@@ -17,8 +17,15 @@ function start(maxWarnings = 3) {
   const setShowWarningModal = vi.fn();
   const { result } = renderHook(() =>
     useContestSecurity({
-      contestStarted: true, maxWarnings, onLogout, showWarningModal: false, setShowWarningModal, userId: "u1", projectId: "p1",
-    }));
+      contestStarted: true,
+      maxWarnings,
+      onLogout,
+      showWarningModal: false,
+      setShowWarningModal,
+      userId: "u1",
+      projectId: "p1",
+    }),
+  );
   return { result, onLogout, setShowWarningModal };
 }
 const leaveWindow = async () => {
@@ -97,7 +104,9 @@ describe("strikes", () => {
     act(() => void window.dispatchEvent(new MessageEvent("message", { data: { type: "PREVIEW_LINK_CLICK" }, source: window })));
     expect(result.current.strikeCount).toBe(0);
     const frame = document.body.appendChild(document.createElement("iframe"));
-    act(() => void window.dispatchEvent(new MessageEvent("message", { data: { type: "PREVIEW_LINK_CLICK" }, source: frame.contentWindow })));
+    act(
+      () => void window.dispatchEvent(new MessageEvent("message", { data: { type: "PREVIEW_LINK_CLICK" }, source: frame.contentWindow })),
+    );
     expect(result.current.strikeCount).toBe(1);
     frame.remove();
   });

@@ -28,14 +28,14 @@ test('an address locks after maxFailures, for the rest of the window', { skip },
 
   await lockout.recordFailure('ada@example.com');
   const status = await lockout.status('ADA@example.com ');
-  assert.equal(status.locked, true, 'case and whitespace don\'t make a new address');
+  assert.equal(status.locked, true, "case and whitespace don't make a new address");
   assert.ok(status.retryAfterSeconds > 890 && status.retryAfterSeconds <= 900, `retry after ${status.retryAfterSeconds}`);
 
   assert.equal((await lockout.status('bob@example.com')).locked, false, 'other addresses unaffected');
   assert.equal((await redis.keys('*ada*')).length, 0, 'the address never appears in a key');
 });
 
-test('more failures don\'t extend the lock', { skip }, async () => {
+test("more failures don't extend the lock", { skip }, async () => {
   const lockout = createLoginLockout(redis, options);
   const before = new Set(await redis.keys('login-failures:*'));
   for (let i = 0; i < 3; i++) await lockout.recordFailure('cy@example.com');

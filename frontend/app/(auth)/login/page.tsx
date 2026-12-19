@@ -59,19 +59,18 @@ export default function LoginPage() {
     setErrors(newErrors);
 
     if (newErrors.username || newErrors.password) return;
-    if (isLoading) return; 
+    if (isLoading) return;
 
     setIsLoading(true);
 
     try {
       const { signIn } = await import("../../../lib/auth-client");
-      
+
       const generatedEmail = `${username}@local.host`;
       const result = await signIn.email({
         email: generatedEmail,
         password,
       });
-
 
       if (result?.error) {
         console.error("Login error:", result.error);
@@ -82,9 +81,9 @@ export default function LoginPage() {
 
       if (result?.data) {
         window.dispatchEvent(new Event("authChange"));
-        
-        await new Promise(resolve => setTimeout(resolve, 100));
-        
+
+        await new Promise((resolve) => setTimeout(resolve, 100));
+
         try {
           router.refresh();
           router.push("/practice");
@@ -98,14 +97,13 @@ export default function LoginPage() {
         setIsLoading(false);
       }
     } catch (error) {
-      console.error('Login attempt failed:', error);
+      console.error("Login attempt failed:", error);
       setFormMessage({ text: "Server error: " + (error instanceof Error ? error.message : String(error)), type: "error" });
       setIsLoading(false);
     }
   };
 
-  const isFormValid =
-    !validateUsername(username) && !validatePassword(password);
+  const isFormValid = !validateUsername(username) && !validatePassword(password);
 
   // Going to Google can take a few seconds (the page navigates away when it's ready)
   const [googleLoading, setGoogleLoading] = useState(false);
@@ -145,7 +143,12 @@ export default function LoginPage() {
       }
     >
       {oauthError && (
-        <FormMessage message={{ type: "error", text: "Google sign-in didn't work. Please try again; if it keeps failing, your account may be blocked." }} />
+        <FormMessage
+          message={{
+            type: "error",
+            text: "Google sign-in didn't work. Please try again; if it keeps failing, your account may be blocked.",
+          }}
+        />
       )}
       <GoogleButton onClick={signInWithGoogle} loading={googleLoading} />
       {EMAIL_PASSWORD_AUTH && (

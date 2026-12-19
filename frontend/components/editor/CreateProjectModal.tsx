@@ -15,9 +15,9 @@ interface CreateProjectModalProps {
   existingProjectNames?: string[];
 }
 
-export default function CreateProjectModal({ 
-  onSubmit, 
-  onCancel, 
+export default function CreateProjectModal({
+  onSubmit,
+  onCancel,
   isCreating = false,
   isCancelable = true,
   existingProjectNames = [],
@@ -31,9 +31,7 @@ export default function CreateProjectModal({
       setDuplicateError("");
       return false;
     }
-    const isDuplicate = existingProjectNames.some(
-      (existing) => existing.toLowerCase() === trimmed.toLowerCase()
-    );
+    const isDuplicate = existingProjectNames.some((existing) => existing.toLowerCase() === trimmed.toLowerCase());
     setDuplicateError(isDuplicate ? `A project named "${trimmed}" already exists` : "");
     return isDuplicate;
   };

@@ -39,7 +39,9 @@ function fakeProducer() {
   let failing = false;
   return {
     sent,
-    fail: (on: boolean) => { failing = on; },
+    fail: (on: boolean) => {
+      failing = on;
+    },
     send: async ({ topic, messages }: { topic: string; messages: { key?: unknown; value: unknown }[] }) => {
       if (failing) throw new Error('broker down');
       for (const m of messages) sent.push({ topic, key: String(m.key), type: JSON.parse(String(m.value)).type });
@@ -97,7 +99,10 @@ test('a failed send is retried later, and events go out oldest first', { skip },
   producer.fail(false);
   await new Promise((resolve) => setTimeout(resolve, 80)); // past the back-off
   await relay.wake();
-  assert.deepEqual(producer.sent.map((s) => s.type), ['first.v1', 'second.v1']);
+  assert.deepEqual(
+    producer.sent.map((s) => s.type),
+    ['first.v1', 'second.v1'],
+  );
 });
 
 test('two relays at once send each event exactly once', { skip }, async () => {

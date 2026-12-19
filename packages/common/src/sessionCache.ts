@@ -51,12 +51,7 @@ const jitteredTtl = () => Math.round(SESSION_CACHE_TTL_SECONDS * (0.8 + 0.2 * Ma
  * Caches a validated session, never past the session's own expiry. Returns false when it
  * wasn't stored (the user's sessions were just revoked, or the session is about to expire).
  */
-export async function cacheSession(
-  redis: Redis,
-  cookieValue: string,
-  session: CachedSession,
-  sessionExpiresAt: Date,
-): Promise<boolean> {
+export async function cacheSession(redis: Redis, cookieValue: string, session: CachedSession, sessionExpiresAt: Date): Promise<boolean> {
   const ttl = Math.min(jitteredTtl(), Math.floor((sessionExpiresAt.getTime() - Date.now()) / 1000));
   if (!(ttl > 0)) return false;
   const tokenHash = hashToken(cookieValue);

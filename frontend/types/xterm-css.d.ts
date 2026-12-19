@@ -1,4 +1,4 @@
 declare module "xterm/css/xterm.css" {
-    const content: Record<string, string>;
-    export default content;
+  const content: Record<string, string>;
+  export default content;
 }

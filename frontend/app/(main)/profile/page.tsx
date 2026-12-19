@@ -18,7 +18,7 @@ export default function ProfilePage() {
   const router = useRouter();
   const pathname = usePathname();
   const { user, isLoading, isAuthenticated, unknown } = useAuth();
-  
+
   const [projects, setProjects] = useState<Project[]>([]);
   const [fetchingProjects, setFetchingProjects] = useState(true);
   const [deleteTarget, setDeleteTarget] = useState<string | null>(null);
@@ -51,7 +51,10 @@ export default function ProfilePage() {
       // Not found: it was already deleted (another tab), so it goes from here too
       if (!(err instanceof ApiError && err.status === 404)) {
         console.error("Delete failed", err);
-        showToast(err instanceof ApiError ? `Couldn't delete the project (${err.status}). Please try again.` : "Failed to delete project", "error");
+        showToast(
+          err instanceof ApiError ? `Couldn't delete the project (${err.status}). Please try again.` : "Failed to delete project",
+          "error",
+        );
         return;
       }
       message = "That project was already deleted";
@@ -107,7 +110,9 @@ export default function ProfilePage() {
             <h1 className="text-2xl font-semibold tracking-tight text-foreground">{user.name}</h1>
             <p className="text-sm text-muted-foreground">
               {user.email}
-              {user.createdAt && <> · Joined {new Date(user.createdAt).toLocaleDateString(undefined, { month: "short", year: "numeric" })}</>}
+              {user.createdAt && (
+                <> · Joined {new Date(user.createdAt).toLocaleDateString(undefined, { month: "short", year: "numeric" })}</>
+              )}
             </p>
           </div>
         </div>
@@ -119,12 +124,7 @@ export default function ProfilePage() {
       <div className="mt-8 flex items-center justify-between gap-4">
         <div className="relative w-full max-w-sm">
           <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-subtle-foreground" />
-          <Input
-            placeholder="Search projects..."
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            className="pl-9"
-          />
+          <Input placeholder="Search projects..." value={query} onChange={(e) => setQuery(e.target.value)} className="pl-9" />
         </div>
         <span className="shrink-0 text-sm text-muted-foreground">
           {projects.length} project{projects.length === 1 ? "" : "s"}

@@ -32,11 +32,9 @@ export function setup() {
   const users = createUsers(USERS, 'editor');
   // Give every user one project so "open project" has something to load.
   users.forEach((u) => {
-    const res = http.post(
-      `${GATEWAY}/api/v1/code/save`,
-      JSON.stringify({ name: 'main', html: '<h1>hi</h1>', css: '', js: '' }),
-      { headers: headers(u, { 'Content-Type': 'application/json' }) },
-    );
+    const res = http.post(`${GATEWAY}/api/v1/code/save`, JSON.stringify({ name: 'main', html: '<h1>hi</h1>', css: '', js: '' }), {
+      headers: headers(u, { 'Content-Type': 'application/json' }),
+    });
     u.projectId = res.json('_id');
   });
   return { users };

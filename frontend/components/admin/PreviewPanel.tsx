@@ -1,9 +1,9 @@
-'use client';
+"use client";
 
-import { useState } from 'react';
-import { Maximize2, Minimize2 } from 'lucide-react';
-import { buildPreviewDocument } from '@/lib/previewDocument';
-import PreviewFrame from '@/components/PreviewFrame';
+import { useState } from "react";
+import { Maximize2, Minimize2 } from "lucide-react";
+import { buildPreviewDocument } from "@/lib/previewDocument";
+import PreviewFrame from "@/components/PreviewFrame";
 
 interface PreviewPanelProps {
   html: string;
@@ -33,14 +33,22 @@ export default function PreviewPanel({ html, css, js, projectName, contest }: Pr
   const srcDoc = buildSrcDoc();
 
   return (
-    <div className={`flex h-full flex-col ${isFullscreen ? 'fixed inset-0 z-[99999] bg-background' : ''}`}>
+    <div className={`flex h-full flex-col ${isFullscreen ? "fixed inset-0 z-[99999] bg-background" : ""}`}>
       <div className="flex h-9 shrink-0 items-center justify-between border-b border-border bg-background px-3">
-        <span className="truncate text-[12px] font-medium text-muted-foreground">{projectName || 'Preview'}</span>
+        <span className="truncate text-[12px] font-medium text-muted-foreground">{projectName || "Preview"}</span>
         <button
           className="flex items-center gap-1.5 rounded px-2 py-1 text-[12px] text-subtle-foreground transition-colors hover:bg-accent hover:text-foreground"
           onClick={() => setIsFullscreen((v) => !v)}
         >
-          {isFullscreen ? <><Minimize2 className="size-3.5" /> Exit</> : <><Maximize2 className="size-3.5" /> Expand</>}
+          {isFullscreen ? (
+            <>
+              <Minimize2 className="size-3.5" /> Exit
+            </>
+          ) : (
+            <>
+              <Maximize2 className="size-3.5" /> Expand
+            </>
+          )}
         </button>
       </div>
 

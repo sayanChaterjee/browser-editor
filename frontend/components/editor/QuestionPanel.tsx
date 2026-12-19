@@ -30,11 +30,7 @@ export default function QuestionPanel({ imageUrl, html, css, js }: QuestionPanel
       <div className="p-4 overflow-auto flex-1 flex">
         {imageUrl ? (
           // eslint-disable-next-line @next/next/no-img-element -- arbitrary admin-entered URL; next/image needs known hosts
-          <img
-            src={imageUrl}
-            alt="Question"
-            className="w-full rounded-lg border border-border"
-          />
+          <img src={imageUrl} alt="Question" className="w-full rounded-lg border border-border" />
         ) : hasCodePreview ? (
           <PreviewFrame
             key={refreshKey}

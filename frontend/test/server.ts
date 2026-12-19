@@ -27,8 +27,7 @@ export function fakeServer(routes: Record<string, Handler>) {
     const key = `${call.method} ${call.path}`;
     if (!(key in routes)) throw new TypeError("Failed to fetch");
     const handler = routes[key];
-    const { status = 200, body = {} }: Answer =
-      typeof handler === "function" ? handler(call) : { body: handler };
+    const { status = 200, body = {} }: Answer = typeof handler === "function" ? handler(call) : { body: handler };
     return new Response(status === 204 ? null : JSON.stringify(body), { status });
   });
   return {

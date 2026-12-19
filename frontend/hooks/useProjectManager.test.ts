@@ -27,8 +27,26 @@ const LIST = "GET /api/v1/code";
 const SAVE = "POST /api/v1/code/save";
 const SYNC = "PATCH /api/v1/code/sync/p1";
 const user = { id: "u1", name: "Ana", email: "ana@example.com", createdAt: "2026-01-01T00:00:00.000Z" };
-const project = (over = {}) => ({ _id: "p1", name: "One", html: "<p>1</p>", css: "p{}", js: "let a", updatedAt: "2026-02-01T00:00:00.000Z", ...over });
-const copy = (over = {}): LocalProject => ({ id: "p1", userId: "u1", name: "One", html: "<p>local</p>", css: "", js: "", updatedAt: "2026-03-01T00:00:00.000Z", isSynced: true, ...over });
+const project = (over = {}) => ({
+  _id: "p1",
+  name: "One",
+  html: "<p>1</p>",
+  css: "p{}",
+  js: "let a",
+  updatedAt: "2026-02-01T00:00:00.000Z",
+  ...over,
+});
+const copy = (over = {}): LocalProject => ({
+  id: "p1",
+  userId: "u1",
+  name: "One",
+  html: "<p>local</p>",
+  css: "",
+  js: "",
+  updatedAt: "2026-03-01T00:00:00.000Z",
+  isSynced: true,
+  ...over,
+});
 
 beforeEach(() => {
   vi.useFakeTimers();

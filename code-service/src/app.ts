@@ -22,9 +22,11 @@ import { jsonBody } from './middlewares/body.middleware';
 
 const app = express();
 
-app.use(helmet({
-  crossOriginResourcePolicy: { policy: "cross-origin" }
-}));
+app.use(
+  helmet({
+    crossOriginResourcePolicy: { policy: 'cross-origin' },
+  }),
+);
 // CORS is handled by API Gateway, no need for it here
 app.use(metrics.httpMetrics);
 app.use(jsonBody);

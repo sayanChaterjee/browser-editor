@@ -42,7 +42,10 @@ export function summary(contest: IContest, now = new Date()) {
 export const isJudge = (contest: IContest, userId: string) => contest.judges.some((j) => j.userId === userId);
 
 export class ContestError extends Error {
-  constructor(readonly status: number, message: string) {
+  constructor(
+    readonly status: number,
+    message: string,
+  ) {
     super(message);
   }
 }
@@ -55,7 +58,9 @@ async function published(contestId: string): Promise<IContest> {
 
 /** Published contests for the contests page, with the user's own standing in each. */
 export async function listForUser(userId: string, now = new Date()) {
-  const contests = await Contest.find({ status: { $ne: 'pending' } }).sort({ startTime: -1 }).limit(100);
+  const contests = await Contest.find({ status: { $ne: 'pending' } })
+    .sort({ startTime: -1 })
+    .limit(100);
   const mine = await Participant.find({ userId, contestId: { $in: contests.map((c) => String(c._id)) } }).lean();
   const byContest = new Map(mine.map((p) => [p.contestId, p]));
 
@@ -90,11 +95,11 @@ export async function room(contestId: string, userId: string, now = new Date()) 
     judging: isJudge(contest, userId),
     me: me
       ? {
-        joinedAt: me.joinedAt.toISOString(),
-        projectId: me.projectId,
-        strikeCount: attempt?.strikeCount ?? 0,
-        submittedAt: me.submittedAt?.toISOString() ?? null,
-      }
+          joinedAt: me.joinedAt.toISOString(),
+          projectId: me.projectId,
+          strikeCount: attempt?.strikeCount ?? 0,
+          submittedAt: me.submittedAt?.toISOString() ?? null,
+        }
       : null,
   };
 }
@@ -110,7 +115,7 @@ export interface Person {
 export async function join(contestId: string, { id: userId, name, email }: Person, now = new Date()) {
   const contest = await published(contestId);
   if (phaseOf(contest, now) === 'ended') throw new ContestError(409, 'This contest has ended');
-  if (isJudge(contest, userId)) throw new ContestError(409, 'You are a judge in this contest, so you can\'t take part');
+  if (isJudge(contest, userId)) throw new ContestError(409, "You are a judge in this contest, so you can't take part");
   await Participant.updateOne(
     { contestId, userId },
     { $set: { name, email }, $setOnInsert: { joinedAt: now, projectId: null, submittedAt: null } },
@@ -148,7 +153,7 @@ export function targetOf(contest: IContest) {
 export async function setProject(contestId: string, userId: string, projectId: string, now = new Date()) {
   const contest = await published(contestId);
   if (phaseOf(contest, now) !== 'live') throw new ContestError(409, 'The contest is not live');
-  if (isJudge(contest, userId)) throw new ContestError(409, 'You are a judge in this contest, so you can\'t take part');
+  if (isJudge(contest, userId)) throw new ContestError(409, "You are a judge in this contest, so you can't take part");
   await participant(contestId, userId);
   const linked = await Participant.findOneAndUpdate(
     { contestId, userId, projectId: null },

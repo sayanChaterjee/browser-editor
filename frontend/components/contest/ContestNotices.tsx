@@ -22,9 +22,7 @@ export function Submitting({ retrying }: { retrying: boolean }) {
       <div className="flex flex-col items-center gap-3">
         <Spinner className="size-5" />
         <span className="text-sm font-medium text-foreground">Submitting your code…</span>
-        {retrying && (
-          <span className="text-[13px] text-muted-foreground">The server is busy. Trying again; keep this page open.</span>
-        )}
+        {retrying && <span className="text-[13px] text-muted-foreground">The server is busy. Trying again; keep this page open.</span>}
       </div>
     </div>
   );

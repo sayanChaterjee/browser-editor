@@ -31,8 +31,15 @@ const noEvents = async () => {};
 // Starts at T0, runs 60 minutes
 const scheduled = (extra: object = {}) =>
   Contest.create({
-    title: 'Landing page sprint', startTime: T0, endTime: minutes(60), status: 'active',
-    html: '<h1>Target</h1>', css: 'h1 { color: red }', js: '', imageUrl: 'https://example.com/target.png', ...extra,
+    title: 'Landing page sprint',
+    startTime: T0,
+    endTime: minutes(60),
+    status: 'active',
+    html: '<h1>Target</h1>',
+    css: 'h1 { color: red }',
+    js: '',
+    imageUrl: 'https://example.com/target.png',
+    ...extra,
   });
 
 const rejectsWith = async (status: number, promise: Promise<unknown>) =>
@@ -56,9 +63,19 @@ test('the list shows published contests by phase, never drafts or the question',
   await join(String(live._id), person('amy'), minutes(1));
 
   const list = await listForUser('amy', minutes(5));
-  assert.deepEqual(list.live.map((c) => [c.title, c.joined]), [['Landing page sprint', true]]);
-  assert.deepEqual(list.upcoming.map((c) => c.title), ['Soon', 'Later'], 'soonest first');
-  assert.deepEqual(list.past.map((c) => c.title), ['Old']);
+  assert.deepEqual(
+    list.live.map((c) => [c.title, c.joined]),
+    [['Landing page sprint', true]],
+  );
+  assert.deepEqual(
+    list.upcoming.map((c) => c.title),
+    ['Soon', 'Later'],
+    'soonest first',
+  );
+  assert.deepEqual(
+    list.past.map((c) => c.title),
+    ['Old'],
+  );
   const everything = JSON.stringify(list);
   assert.ok(!everything.includes('Draft') && !everything.includes('Target') && !everything.includes('target.png'));
   await Contest.deleteMany({});
@@ -83,12 +100,22 @@ test('the room: join before the start, count who is waiting, no question until i
 
   await rejectsWith(403, question(id, 'amy', minutes(-1)));
   await rejectsWith(403, question(id, 'cat', minutes(1)));
-  assert.deepEqual(await question(id, 'amy', minutes(1)), {
-    imageUrl: 'https://example.com/target.png', html: '', css: '', js: '',
-  }, 'with an image, the target\'s code stays on the server');
+  assert.deepEqual(
+    await question(id, 'amy', minutes(1)),
+    {
+      imageUrl: 'https://example.com/target.png',
+      html: '',
+      css: '',
+      js: '',
+    },
+    "with an image, the target's code stays on the server",
+  );
   await Contest.updateOne({ _id: id }, { imageUrl: '' });
   assert.deepEqual(await question(id, 'amy', minutes(1)), {
-    imageUrl: '', html: '<h1>Target</h1>', css: 'h1 { color: red }', js: '',
+    imageUrl: '',
+    html: '<h1>Target</h1>',
+    css: 'h1 { color: red }',
+    js: '',
   });
 
   // Late joiners are welcome until the end; after it, no

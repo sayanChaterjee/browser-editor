@@ -35,8 +35,7 @@ export default function DeviceRestriction({ children }: { children: React.ReactN
           </div>
           <h2 className="mt-6 text-2xl font-semibold tracking-tight text-foreground">Open {SITE_NAME} on a larger screen</h2>
           <p className="mt-3 text-sm leading-6 text-muted-foreground">
-            The editor needs room for code, preview and console side by side. Use a laptop or desktop
-            (at least 1024 px wide) to continue.
+            The editor needs room for code, preview and console side by side. Use a laptop or desktop (at least 1024 px wide) to continue.
           </p>
           <Link href="/" className="mt-8 inline-flex items-center gap-1.5 text-sm text-link hover:underline">
             Back to the home page <ArrowRight className="size-4" aria-hidden />

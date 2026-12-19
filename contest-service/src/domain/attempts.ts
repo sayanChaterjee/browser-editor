@@ -15,7 +15,7 @@ export const STRIKE_GRACE_MS = 60_000;
 /** The strike limit of the contest this project is used in. */
 async function maxStrikesFor(userId: string, projectId: string): Promise<number> {
   const me = await Participant.findOne({ userId, projectId }, { contestId: 1 }).sort({ joinedAt: -1 }).lean();
-  const contest = me && await Contest.findById(me.contestId, { maxStrikes: 1 });
+  const contest = me && (await Contest.findById(me.contestId, { maxStrikes: 1 }));
   return contest?.maxStrikes ?? DEFAULT_MAX_STRIKES;
 }
 
@@ -35,12 +35,16 @@ export async function recordStrike(userId: string, projectId: string, publish: P
       attempt.limitReachedAt = now;
       await attempt.save({ session });
     }
-    await publish('strike.recorded.v1', {
-      userId,
-      projectId,
-      strikeCount: attempt.strikeCount,
-      recordedAt: now.toISOString(),
-    }, session);
+    await publish(
+      'strike.recorded.v1',
+      {
+        userId,
+        projectId,
+        strikeCount: attempt.strikeCount,
+        recordedAt: now.toISOString(),
+      },
+      session,
+    );
     return attempt.strikeCount;
   });
 }
@@ -63,7 +67,9 @@ function secondsWorked(contest: IContest, me: IParticipant, until: Date): number
 
 /** The code as last saved (with a heartbeat) up to `until`. */
 export function lastSavedCode(userId: string, projectId: string, until: Date) {
-  return Snapshot.findOne({ userId, projectId, at: { $lte: until } }).sort({ at: -1 }).lean();
+  return Snapshot.findOne({ userId, projectId, at: { $lte: until } })
+    .sort({ at: -1 })
+    .lean();
 }
 
 /**
@@ -123,14 +129,17 @@ export async function storeEntry(
 
   // Other users' entries in the same contest
   const others = print.length
-    ? await Submission.find({ contestId, userId: { $ne: userId } }).select('userId signals fingerprint').lean()
+    ? await Submission.find({ contestId, userId: { $ne: userId } })
+        .select('userId signals fingerprint')
+        .lean()
     : [];
   const scored = others
     .map((other) => ({ other, score: Math.round(similarity(print, other.fingerprint) * 100) / 100 }))
     .sort((a, b) => b.score - a.score);
-  const closest = scored[0] && scored[0].score > 0
-    ? { score: scored[0].score, submissionId: String(scored[0].other._id), userId: scored[0].other.userId }
-    : null;
+  const closest =
+    scored[0] && scored[0].score > 0
+      ? { score: scored[0].score, submissionId: String(scored[0].other._id), userId: scored[0].other.userId }
+      : null;
 
   const { signals, flags } = assessSubmission({
     activity: attempt?.activity,
@@ -143,46 +152,57 @@ export async function storeEntry(
   // The participant's "submitted" mark, the submission and the event are one transaction
   const submission = await mongoose.connection.transaction(async (session) => {
     await markSubmitted(contestId, userId, now, session);
-    const [created] = await Submission.create([{
-      userId,
-      projectId,
-      contestId,
-      html: files.html,
-      css: files.css,
-      js: files.js,
-      timeLeft: Math.max(0, Math.round((contest.endTime.getTime() - workedUntil.getTime()) / 1000)),
-      timeTaken,
-      auto,
-      disqualified: me.disqualified ?? false,
-      warningCount: attempt?.strikeCount ?? 0,
-      signals,
-      flags,
-      fingerprint: print,
-    }], { session });
-    await publish('submission.created.v1', {
-      submissionId: String(created._id),
-      userId: created.userId,
-      projectId: created.projectId,
-      contestId: created.contestId,
-      timeTakenSeconds: created.timeTaken,
-      strikeCount: created.warningCount,
-      submittedAt: created.createdAt.toISOString(),
-    }, session);
+    const [created] = await Submission.create(
+      [
+        {
+          userId,
+          projectId,
+          contestId,
+          html: files.html,
+          css: files.css,
+          js: files.js,
+          timeLeft: Math.max(0, Math.round((contest.endTime.getTime() - workedUntil.getTime()) / 1000)),
+          timeTaken,
+          auto,
+          disqualified: me.disqualified ?? false,
+          warningCount: attempt?.strikeCount ?? 0,
+          signals,
+          flags,
+          fingerprint: print,
+        },
+      ],
+      { session },
+    );
+    await publish(
+      'submission.created.v1',
+      {
+        submissionId: String(created._id),
+        userId: created.userId,
+        projectId: created.projectId,
+        contestId: created.contestId,
+        timeTakenSeconds: created.timeTaken,
+        strikeCount: created.warningCount,
+        submittedAt: created.createdAt.toISOString(),
+      },
+      session,
+    );
     return created;
   });
 
   // A copy implicates both entries: earlier ones it matches get the match too, unless they
   // already show a closer one
-  const matches = scored.filter(({ other, score }) =>
-    score >= THRESHOLDS.similarity && score > (other.signals?.similarity?.score ?? 0));
-  await Promise.all(matches.map(({ other, score }) =>
-    Submission.updateOne(
-      { _id: other._id },
-      {
-        $set: { 'signals.similarity': { score, submissionId: String(submission._id), userId: submission.userId } },
-        $addToSet: { flags: 'similar-submission' },
-      },
-    )));
+  const matches = scored.filter(({ other, score }) => score >= THRESHOLDS.similarity && score > (other.signals?.similarity?.score ?? 0));
+  await Promise.all(
+    matches.map(({ other, score }) =>
+      Submission.updateOne(
+        { _id: other._id },
+        {
+          $set: { 'signals.similarity': { score, submissionId: String(submission._id), userId: submission.userId } },
+          $addToSet: { flags: 'similar-submission' },
+        },
+      ),
+    ),
+  );
 
   return submission;
 }

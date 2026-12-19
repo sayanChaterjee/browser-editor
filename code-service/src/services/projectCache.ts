@@ -75,7 +75,7 @@ export const cacheList = (userId: string, projects: unknown[]) => cache(listKey(
 
 /** The cached project, if it is this user's. */
 export async function cachedProject(projectId: string, userId: string): Promise<ProjectRecord | null> {
-  const project = await cached(projectKey(projectId)) as ProjectRecord | null;
+  const project = (await cached(projectKey(projectId))) as ProjectRecord | null;
   if (!project) return null;
   if (project.userId === userId) return project;
   logger.warn(`Cached project ${projectId} belongs to someone else, discarding it`);

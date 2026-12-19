@@ -4,8 +4,17 @@ import logger from '../config/logger';
 import { verifyToken } from '../middlewares/auth.middleware';
 import { conflictLock } from '../middlewares/lock.middleware';
 import {
-  allProjectsOf, deleteProject, findProjectId, getProject, listProjects, previewProject, ProjectError,
-  saveProject, saveSchema, syncProject, syncSchema,
+  allProjectsOf,
+  deleteProject,
+  findProjectId,
+  getProject,
+  listProjects,
+  previewProject,
+  ProjectError,
+  saveProject,
+  saveSchema,
+  syncProject,
+  syncSchema,
 } from '../services/projects';
 
 // HTTP only: who is asking, what they sent, what they get back. The work is in services/projects.ts.

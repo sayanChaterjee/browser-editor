@@ -80,13 +80,17 @@ test('strikes and snapshots stay if the project was used in another contest, or 
   assert.ok(await Attempt.findOne({ userId: 'dan', projectId: own }));
 });
 
-test('a live contest can\'t be deleted; drafts and upcoming ones can', { skip }, async () => {
+test("a live contest can't be deleted; drafts and upcoming ones can", { skip }, async () => {
   const running = { startTime: new Date(Date.now() - HOUR), endTime: new Date(Date.now() + HOUR) };
   const live = await Contest.create({ title: 'Live', status: 'active', ...running });
   await Participant.create({ contestId: String(live._id), userId: 'amy', joinedAt: new Date() });
-  const call = async (id: unknown) => (await fetch(`http://127.0.0.1:${(server.address() as AddressInfo).port}/contest/${id}`, {
-    method: 'DELETE', headers: { 'x-user-token': userTokenFor('boss', 'contest-service', 'admin') },
-  })).status;
+  const call = async (id: unknown) =>
+    (
+      await fetch(`http://127.0.0.1:${(server.address() as AddressInfo).port}/contest/${id}`, {
+        method: 'DELETE',
+        headers: { 'x-user-token': userTokenFor('boss', 'contest-service', 'admin') },
+      })
+    ).status;
   assert.equal(await call(live._id), 409);
   assert.equal(await Participant.countDocuments(), 1, 'nothing was deleted');
   assert.equal(await call((await Contest.create({ title: 'Draft', status: 'pending', ...running }))._id), 200);
@@ -120,9 +124,13 @@ test('the strike limit is fixed once the contest starts; outside files are off u
       headers: { 'x-user-token': userTokenFor('boss', 'contest-service', 'admin'), 'content-type': 'application/json' },
       body: JSON.stringify(body),
     });
-    return { status: res.status, body: await res.json() as any };
+    return { status: res.status, body: (await res.json()) as any };
   };
-  const base = { title: 'Limits', startTime: new Date(Date.now() + HOUR).toISOString(), endTime: new Date(Date.now() + 2 * HOUR).toISOString() };
+  const base = {
+    title: 'Limits',
+    startTime: new Date(Date.now() + HOUR).toISOString(),
+    endTime: new Date(Date.now() + 2 * HOUR).toISOString(),
+  };
   const { body: created } = await call('POST', '/', base);
   assert.deepEqual([created.maxStrikes, created.allowExternalFiles], [4, false]);
   for (const maxStrikes of [0, 21, 2.5]) assert.equal((await call('POST', '/', { ...base, maxStrikes })).status, 400);

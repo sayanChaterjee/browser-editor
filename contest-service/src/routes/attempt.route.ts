@@ -47,7 +47,9 @@ attemptRouter.post('/submissions', async (req: Request, res: Response) => {
     submissionsCreated.inc();
     for (const flag of submission.flags) submissionFlags.inc({ flag });
   }
-  logger.info(`${created ? '' : 'Repeated: '}Submission ${submission._id} for project ${submission.projectId}${submission.flags.length ? ` flagged: ${submission.flags.join(', ')}` : ''}`);
+  logger.info(
+    `${created ? '' : 'Repeated: '}Submission ${submission._id} for project ${submission.projectId}${submission.flags.length ? ` flagged: ${submission.flags.join(', ')}` : ''}`,
+  );
   // The review evidence is for admins: telling contestants which signals they tripped would
   // teach them what to avoid
   const receipt: Record<string, unknown> = submission.toObject();
@@ -117,7 +119,11 @@ const answer = (load: (req: Request) => Promise<unknown>) => async (req: Request
 };
 
 // GET /admin/replay/:submissionId - How a submission came about: timeline and snapshot list
-attemptRouter.get('/admin/replay/:submissionId', requireAdmin, answer((req) => replayFor(String(req.params.submissionId))));
+attemptRouter.get(
+  '/admin/replay/:submissionId',
+  requireAdmin,
+  answer((req) => replayFor(String(req.params.submissionId))),
+);
 
 // GET /admin/replay/:submissionId/snapshots/:snapshotId - The code at one moment
 attemptRouter.get(

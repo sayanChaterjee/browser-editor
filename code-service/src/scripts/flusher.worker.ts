@@ -21,63 +21,63 @@ return 0`;
  * Returns the number of projects written.
  */
 export async function flushDirtyProjects(): Promise<number> {
-    const projectIds = await redis.smembers(DIRTY_KEY);
-    if (projectIds.length === 0) return 0;
+  const projectIds = await redis.smembers(DIRTY_KEY);
+  if (projectIds.length === 0) return 0;
 
-    logger.info(`Flusher: Found ${projectIds.length} dirty projects to sync to MongoDB.`);
-    let flushed = 0;
+  logger.info(`Flusher: Found ${projectIds.length} dirty projects to sync to MongoDB.`);
+  let flushed = 0;
 
-    for (const projectId of projectIds) {
-        const bufferKey = `project:buffer:${projectId}`;
-        const cachedFragments = await redis.hgetall(bufferKey);
+  for (const projectId of projectIds) {
+    const bufferKey = `project:buffer:${projectId}`;
+    const cachedFragments = await redis.hgetall(bufferKey);
 
-        if (Object.keys(cachedFragments).length > 0 && cachedFragments.updatedAt !== undefined) {
-            const { html, css, js, updatedAt } = cachedFragments;
+    if (Object.keys(cachedFragments).length > 0 && cachedFragments.updatedAt !== undefined) {
+      const { html, css, js, updatedAt } = cachedFragments;
 
-            // Only over older content: MongoDB may already hold a newer version, saved
-            // straight to it while Redis was down
-            const result = await Project.updateOne(
-                { _id: projectId, ...olderContentThan(new Date(updatedAt)) },
-                { $set: contentUpdate({ html, css, js, updatedAt }) },
-                { timestamps: false },
-            );
+      // Only over older content: MongoDB may already hold a newer version, saved
+      // straight to it while Redis was down
+      const result = await Project.updateOne(
+        { _id: projectId, ...olderContentThan(new Date(updatedAt)) },
+        { $set: contentUpdate({ html, css, js, updatedAt }) },
+        { timestamps: false },
+      );
 
-            if (result.modifiedCount > 0) {
-                flusherProjectsFlushed.inc();
-                flushed++;
-                logger.debug(`Flusher: Synced fragments for project ${projectId} to MongoDB.`);
-            }
+      if (result.modifiedCount > 0) {
+        flusherProjectsFlushed.inc();
+        flushed++;
+        logger.debug(`Flusher: Synced fragments for project ${projectId} to MongoDB.`);
+      }
 
-            await redis.eval(MARK_FLUSHED, 2, DIRTY_KEY, bufferKey, projectId, updatedAt);
-            continue;
-        }
-
-        // Buffer expired (nothing left to write): clear the mark so the project doesn't stay
-        // dirty forever
-        await redis.srem(DIRTY_KEY, projectId);
+      await redis.eval(MARK_FLUSHED, 2, DIRTY_KEY, bufferKey, projectId, updatedAt);
+      continue;
     }
 
-    logger.info('Flusher: Successfully finished sync cycle.');
-    return flushed;
+    // Buffer expired (nothing left to write): clear the mark so the project doesn't stay
+    // dirty forever
+    await redis.srem(DIRTY_KEY, projectId);
+  }
+
+  logger.info('Flusher: Successfully finished sync cycle.');
+  return flushed;
 }
 
 export const startFlusherWorker = () => {
-    // Run every 60 seconds
-    cron.schedule('*/1 * * * *', async () => {
-        const endTimer = flusherDuration.startTimer();
-        let result = 'success';
+  // Run every 60 seconds
+  cron.schedule('*/1 * * * *', async () => {
+    const endTimer = flusherDuration.startTimer();
+    let result = 'success';
 
-        try {
-            await flushDirtyProjects();
-        } catch (error) {
-            result = 'error';
-            logger.error('Flusher Worker failed:', error);
-        } finally {
-            // Counted on every run, including idle ones, so a stopped flusher is visible
-            flusherRuns.inc({ result });
-            endTimer();
-        }
-    });
+    try {
+      await flushDirtyProjects();
+    } catch (error) {
+      result = 'error';
+      logger.error('Flusher Worker failed:', error);
+    } finally {
+      // Counted on every run, including idle ones, so a stopped flusher is visible
+      flusherRuns.inc({ result });
+      endTimer();
+    }
+  });
 
-    logger.info('Flusher worker scheduled (Every 60 seconds)');
+  logger.info('Flusher worker scheduled (Every 60 seconds)');
 };

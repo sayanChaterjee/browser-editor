@@ -40,12 +40,11 @@ export const privateKeyFromBase64 = (value: string): KeyObject =>
   createPrivateKey({ key: Buffer.from(value, 'base64'), format: 'der', type: 'pkcs8' });
 export const publicKeyFromBase64 = (value: string): KeyObject =>
   createPublicKey({ key: Buffer.from(value, 'base64'), format: 'der', type: 'spki' });
-export const publicKeyToBase64 = (key: KeyObject): string =>
-  key.export({ format: 'der', type: 'spki' }).toString('base64');
+export const publicKeyToBase64 = (key: KeyObject): string => key.export({ format: 'der', type: 'spki' }).toString('base64');
 
 /** Config field for the services: the gateway's public key, parsed at startup (bad keys stop the service). */
 export const envUserTokenPublicKey = () =>
-  envRequired('the gateway\'s public key (npm run keys:user-token)').transform((value, ctx) => {
+  envRequired("the gateway's public key (npm run keys:user-token)").transform((value, ctx) => {
     try {
       const key = publicKeyFromBase64(value);
       if (key.asymmetricKeyType === 'ed25519') return key;

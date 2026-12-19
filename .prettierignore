@@ -1,0 +1,13 @@
+# Code only: the rest is written by hand or generated
+*.md
+*.json
+*.yml
+*.yaml
+*.css
+*.html
+dist
+dist-test
+.next
+next-env.d.ts
+# Served as it is; pages may depend on its exact bytes
+frontend/public

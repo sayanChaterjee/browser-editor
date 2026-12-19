@@ -22,9 +22,11 @@ import { startSubmittingMissingEntries } from './domain/finalize';
 
 const app = express();
 
-app.use(helmet({
-  crossOriginResourcePolicy: { policy: "cross-origin" }
-}));
+app.use(
+  helmet({
+    crossOriginResourcePolicy: { policy: 'cross-origin' },
+  }),
+);
 // CORS is handled by API Gateway, no need for it here
 app.use(metrics.httpMetrics);
 // Heartbeats can carry a snapshot of the contestant's code (three files of up to 500 KB)

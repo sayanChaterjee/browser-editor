@@ -161,11 +161,13 @@ test('a save waits for one in progress instead of failing', { skip }, async () =
   assert.equal((await api('GET', `/${projectId}`)).body.html, 'waited');
 });
 
-test('saving by name and syncing by id at once: neither loses the other\'s edit', { skip }, async () => {
+test("saving by name and syncing by id at once: neither loses the other's edit", { skip }, async () => {
   // /sync reads the code, then writes it back with its change. Hold it between the two
   const original = redis.hgetall.bind(redis);
   let reading!: () => void;
-  const hasRead = new Promise<void>((resolve) => { reading = resolve; });
+  const hasRead = new Promise<void>((resolve) => {
+    reading = resolve;
+  });
   (redis as any).hgetall = async (key: string) => {
     const data = await original(key);
     reading();

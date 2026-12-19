@@ -147,7 +147,9 @@ export class OutboxRelay {
           { $set: { attempts, availableAt: new Date(Date.now() + delay), lockedUntil: null, lastError: (err as Error).message } },
         );
         onOutcome?.(record.type, 'failed');
-        this.logger.warn(`Outbox: sending ${record.type} ${record._id} failed (attempt ${attempts}), retrying in ${delay}ms: ${(err as Error).message}`);
+        this.logger.warn(
+          `Outbox: sending ${record.type} ${record._id} failed (attempt ${attempts}), retrying in ${delay}ms: ${(err as Error).message}`,
+        );
         return;
       }
     }

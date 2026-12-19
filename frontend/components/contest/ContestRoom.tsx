@@ -2,7 +2,22 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { AppWindow, ArrowLeft, CheckCircle2, ClipboardList, Clock, CloudOff, Gavel, Maximize, RotateCcw, ShieldAlert, Timer, Trophy, Users, XCircle } from "lucide-react";
+import {
+  AppWindow,
+  ArrowLeft,
+  CheckCircle2,
+  ClipboardList,
+  Clock,
+  CloudOff,
+  Gavel,
+  Maximize,
+  RotateCcw,
+  ShieldAlert,
+  Timer,
+  Trophy,
+  Users,
+  XCircle,
+} from "lucide-react";
 import ContestWorkspace, { type FinishReason } from "./ContestWorkspace";
 import { Countdown, formatSchedule } from "./Countdown";
 import RulesText from "./RulesText";
@@ -28,12 +43,28 @@ const WAKE_BEFORE_START_MS = 90_000;
 
 const rulesOf = ({ maxStrikes, allowExternalFiles }: Room["contest"]) => [
   { icon: Maximize, text: "The contest runs in full screen. If you leave it, you have 10 seconds to return before it is a strike." },
-  { icon: AppWindow, text: "Switching to another tab or window, or opening developer tools, is a strike at once. Turn off notifications first: one that takes the focus counts too." },
-  { icon: ShieldAlert, text: maxStrikes === 1 ? "The first strike ends your contest and submits what you have." : `${maxStrikes} strikes end your contest and submit what you have.` },
+  {
+    icon: AppWindow,
+    text: "Switching to another tab or window, or opening developer tools, is a strike at once. Turn off notifications first: one that takes the focus counts too.",
+  },
+  {
+    icon: ShieldAlert,
+    text:
+      maxStrikes === 1
+        ? "The first strike ends your contest and submits what you have."
+        : `${maxStrikes} strikes end your contest and submit what you have.`,
+  },
   { icon: Timer, text: "The timer runs to the contest's end. At time-up your code is submitted automatically." },
   { icon: RotateCcw, text: "If the page closes or reloads, come back here to continue. That counts as a strike, but your work is kept." },
   { icon: ClipboardList, text: "Copy and paste work inside the editor only. Typing and pasting are recorded for review." },
-  ...(allowExternalFiles ? [] : [{ icon: CloudOff, text: "Files from other sites (libraries, web fonts, images) don't load. Write everything yourself; inline SVG and data: images work." }]),
+  ...(allowExternalFiles
+    ? []
+    : [
+        {
+          icon: CloudOff,
+          text: "Files from other sites (libraries, web fonts, images) don't load. Write everything yourself; inline SVG and data: images work.",
+        },
+      ]),
 ];
 
 export default function ContestRoom({ contestId }: { contestId: string }) {
@@ -45,17 +76,20 @@ export default function ContestRoom({ contestId }: { contestId: string }) {
   const [finished, setFinished] = useState<{ reason: FinishReason; message?: string } | null>(null);
 
   // The room as it is now (or after joining it)
-  const load = useCallback((ask: (contestId: string) => Promise<Room> = fetchRoom) => {
-    const sentAt = Date.now();
-    return ask(contestId)
-      .then((answer) => {
-        // The server's clock, corrected for half the round trip
-        setClockOffsetMs(new Date(answer.serverTime).getTime() - (sentAt + Date.now()) / 2);
-        setRoom(answer);
-        setError(null);
-      })
-      .catch((err) => setError(err instanceof ApiError ? err.message : "Could not reach the server. Retrying…"));
-  }, [contestId]);
+  const load = useCallback(
+    (ask: (contestId: string) => Promise<Room> = fetchRoom) => {
+      const sentAt = Date.now();
+      return ask(contestId)
+        .then((answer) => {
+          // The server's clock, corrected for half the round trip
+          setClockOffsetMs(new Date(answer.serverTime).getTime() - (sentAt + Date.now()) / 2);
+          setRoom(answer);
+          setError(null);
+        })
+        .catch((err) => setError(err instanceof ApiError ? err.message : "Could not reach the server. Retrying…"));
+    },
+    [contestId],
+  );
 
   useEffect(() => {
     load();
@@ -122,7 +156,13 @@ export default function ContestRoom({ contestId }: { contestId: string }) {
   if (!room) {
     return (
       <Shell>
-        {error ? <Message icon={XCircle} title={error} /> : <div className="flex justify-center py-16"><Spinner className="size-5" /></div>}
+        {error ? (
+          <Message icon={XCircle} title={error} />
+        ) : (
+          <div className="flex justify-center py-16">
+            <Spinner className="size-5" />
+          </div>
+        )}
       </Shell>
     );
   }
@@ -138,14 +178,18 @@ export default function ContestRoom({ contestId }: { contestId: string }) {
       </div>
       <h1 className="mt-2 text-3xl font-semibold tracking-tight text-foreground">{contest.title}</h1>
 
-      {error && <p className="mt-4 rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">{error}</p>}
+      {error && (
+        <p className="mt-4 rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">{error}</p>
+      )}
 
       {room.judging ? (
         <div className="mt-8 rounded-xl border border-border bg-card p-6 text-center">
           <Gavel className="mx-auto size-6 text-subtle-foreground" />
           <p className="mt-3 font-medium text-foreground">You&apos;re a judge in this contest</p>
           {contest.phase === "ended" ? (
-            <Link href={`/judge/${contest._id}`} className={buttonVariants({ variant: "primary", size: "sm", className: "mt-4" })}>Grade entries</Link>
+            <Link href={`/judge/${contest._id}`} className={buttonVariants({ variant: "primary", size: "sm", className: "mt-4" })}>
+              Grade entries
+            </Link>
           ) : (
             <p className="mt-1 text-sm text-muted-foreground">Grading opens when the contest ends.</p>
           )}
@@ -155,7 +199,17 @@ export default function ContestRoom({ contestId }: { contestId: string }) {
       ) : finished || submitted ? (
         <Finished reason={finished?.reason ?? "submitted"} message={finished?.message} submittedAt={me?.submittedAt ?? null} />
       ) : contest.phase === "ended" ? (
-        <Message icon={Clock} title="This contest has ended" body={me?.projectId ? "If you didn't submit, your last saved code is submitted for you within a few minutes." : me ? "You joined but didn't start." : "It's over; look out for the next one."} />
+        <Message
+          icon={Clock}
+          title="This contest has ended"
+          body={
+            me?.projectId
+              ? "If you didn't submit, your last saved code is submitted for you within a few minutes."
+              : me
+                ? "You joined but didn't start."
+                : "It's over; look out for the next one."
+          }
+        />
       ) : !me ? (
         <div className="mt-8 rounded-xl border border-border bg-card p-6">
           <p className="text-sm text-muted-foreground">
@@ -171,7 +225,12 @@ export default function ContestRoom({ contestId }: { contestId: string }) {
       ) : contest.phase === "upcoming" ? (
         <div className="mt-8 rounded-xl border border-border bg-card p-6 text-center">
           <p className="text-[11px] font-medium uppercase tracking-wider text-subtle-foreground">Starts in</p>
-          <Countdown to={contest.startTime} clockOffsetMs={clockOffsetMs} onDone={() => setTimeout(load, 300 + Math.random() * START_SPREAD_MS)} className="mt-2 block text-5xl" />
+          <Countdown
+            to={contest.startTime}
+            clockOffsetMs={clockOffsetMs}
+            onDone={() => setTimeout(load, 300 + Math.random() * START_SPREAD_MS)}
+            className="mt-2 block text-5xl"
+          />
           <div className="mt-5 flex items-center justify-center gap-2 text-sm text-muted-foreground">
             <span className="size-2 animate-pulse rounded-full bg-success" />
             You&apos;re in the room · <Users className="size-3.5" /> {participants} waiting
@@ -256,8 +315,12 @@ function Finished({ reason, message, submittedAt }: { reason: FinishReason; mess
         </p>
       )}
       <div className="mt-5 flex justify-center gap-2">
-        <Link href="/contests" className={buttonVariants({ variant: "secondary", size: "sm" })}>All contests</Link>
-        <Link href="/practice" className={buttonVariants({ variant: "ghost", size: "sm" })}>Practice</Link>
+        <Link href="/contests" className={buttonVariants({ variant: "secondary", size: "sm" })}>
+          All contests
+        </Link>
+        <Link href="/practice" className={buttonVariants({ variant: "ghost", size: "sm" })}>
+          Practice
+        </Link>
       </div>
     </div>
   );

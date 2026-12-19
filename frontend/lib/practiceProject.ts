@@ -16,8 +16,7 @@ const NEW_ACCOUNT_MS = 5 * 60 * 1000;
 const STARTER_PROJECT_WAIT_MS = 60_000;
 const STARTER_PROJECT_POLL_MS = 2_000;
 
-export const isNewAccount = (createdAt?: string) =>
-  !!createdAt && Date.now() - new Date(createdAt).getTime() < NEW_ACCOUNT_MS;
+export const isNewAccount = (createdAt?: string) => !!createdAt && Date.now() - new Date(createdAt).getTime() < NEW_ACCOUNT_MS;
 
 export async function listProjects(waitForStarterProject: boolean, onWaiting: () => void): Promise<Project[]> {
   let projects = await fetchProjects();
