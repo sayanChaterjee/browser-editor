@@ -114,7 +114,7 @@ const string = ({ x, y, held }: Kite, height: number, end: number) => (
 
 const kite = ({ x, y, size, tilt, colours: [dark, light] }: Kite) => (
   <g key={`kite-${x}`} transform={`translate(${x} ${y}) rotate(${tilt}) scale(${size})`}>
-    <path d="M0 62C-14 92 16 112 2 142C-10 166 12 180 4 200" fill="none" stroke={dark} strokeWidth={3} />
+    <path className="kite-tail" d="M0 62C-14 92 16 112 2 142C-10 166 12 180 4 200" fill="none" stroke={dark} strokeWidth={3} />
     <path d="M0 -60L46 0L0 62L-46 0Z" fill={dark} />
     <path d="M0 -60L46 0L0 62Z" fill={light} />
     <path d="M0 -60V62M-46 0Q0 -26 46 0" {...STRING} strokeOpacity={0.55} strokeWidth={2} />
@@ -122,7 +122,22 @@ const kite = ({ x, y, size, tilt, colours: [dark, light] }: Kite) => (
   </g>
 );
 
-export function kiteScene({ width, height, sun, kites, rooftops = true }: Scene, className?: string) {
+/** A kite that sways with its string, around the hand that holds it (globals.css, .kite-sway). */
+const flying = (k: Kite, i: number, height: number) => (
+  <g
+    key={`flying-${k.x}`}
+    className="kite-sway"
+    style={{ transformOrigin: `${k.held}px ${height}px`, animationDuration: `${6 + i * 1.7}s`, animationDelay: `${i * -2.3}s` }}
+  >
+    {string(k, height, height - 30)}
+    <g className="kite-tilt" style={{ transformOrigin: `${k.x}px ${k.y}px`, animationDuration: `${4.2 + i * 0.9}s` }}>
+      {kite(k)}
+    </g>
+  </g>
+);
+
+/** `fly` lets the kites move, inside a WhileVisible. */
+export function kiteScene({ width, height, sun, kites, rooftops = true }: Scene, className?: string, fly = false) {
   return (
     <svg
       viewBox={`0 0 ${width} ${height}`}
@@ -137,8 +152,8 @@ export function kiteScene({ width, height, sun, kites, rooftops = true }: Scene,
       <rect y={height * 0.68} width={width} height={height} fill="#e66f58" />
       <circle cx={sun.x} cy={sun.y} r={sun.r} fill="#ffe0a0" />
       {/* Down behind the rooftops, or out of the picture */}
-      {kites.map((k) => string(k, height, rooftops ? height - 30 : height + 60))}
-      {kites.map(kite)}
+      {!fly && kites.map((k) => string(k, height, rooftops ? height - 30 : height + 60))}
+      {fly ? kites.map((k, i) => flying(k, i, height)) : kites.map(kite)}
       {rooftops && <path d={outline(BACK, width, height)} fill="#3a1c45" />}
       {rooftops && <path d={outline(FRONT, width, height)} fill={INK} />}
       {rooftops && WINDOWS.map(([x, up]) => <rect key={x} x={width * x} y={height - up} width={9} height={12} fill="#ffc861" />)}

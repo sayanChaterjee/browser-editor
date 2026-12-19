@@ -75,8 +75,9 @@ function useHomeScroll(home: boolean) {
 
 /**
  * The bar on top of every page. Visitors get the home page's sections, signed-in users the app.
- * On the home page it lines up with the page's column and gets its background once the page is
- * scrolled. Elsewhere it spans the window and is 56 px high: the editor's layout counts on that.
+ * On the home page it lines up with the page's column and draws together into a floating pill once
+ * the page is scrolled: only with transforms and opacity, so nothing is laid out again while
+ * scrolling. Elsewhere it spans the window and is 56 px high: the editor's layout counts on that.
  */
 export default function Navbar({ signedInHint }: { signedInHint: boolean }) {
   const router = useRouter();
@@ -110,28 +111,38 @@ export default function Navbar({ signedInHint }: { signedInHint: boolean }) {
   // In a contest: no way out but Submit (lib/contestLock)
   const inContest = useSyncExternalStore(subscribeContestActive, isContestActive, () => false);
 
+  // How far the ends of the bar move in, to sit 24 px inside the pill
+  const glide =
+    "[--pull:max(0px,calc((min(100vw,80rem)-48rem)/2-1rem))] transition-transform duration-500 ease-out motion-reduce:transition-none";
   const isLit = (href: string) => isCurrent(href) || section === href;
 
   if (inContest) return null;
 
   return (
-    <header
-      className={cn(
-        "sticky top-0 z-[1000] border-b",
-        home ? "h-16 transition-colors sm:h-[72px]" : "h-14",
-        home && !scrolled ? "border-transparent" : "border-border bg-background/80 backdrop-blur-md",
-      )}
-    >
+    <header className={cn("sticky top-0 z-[1000]", home ? "h-16" : "h-14 border-b border-border bg-background/80 backdrop-blur-md")}>
       <div
         ref={barRef}
         className={cn(
           "relative flex h-full items-center justify-between gap-4 px-4 md:px-6",
           home && "mx-auto max-w-[1280px] px-5 sm:px-10 md:px-10",
+          home && glide,
+          home && scrolled && "translate-y-3",
         )}
       >
-        <Logo />
+        {home && (
+          <div
+            aria-hidden
+            className={cn(
+              "absolute inset-y-0 left-1/2 w-[calc(100%-1rem)] -translate-x-1/2 rounded-full border border-border-strong bg-card/80 shadow-2xl shadow-black backdrop-blur-xl transition-opacity duration-300 motion-reduce:transition-none md:w-3xl md:max-w-[calc(100%-1rem)]",
+              scrolled ? "opacity-100" : "opacity-0",
+            )}
+          />
+        )}
+        <div className={cn("relative", home && glide, home && scrolled && "md:translate-x-(--pull)")}>
+          <Logo />
+        </div>
 
-        <nav aria-label="Main" className="ml-2 mr-auto hidden md:block">
+        <nav aria-label="Main" className={cn("hidden md:block", home ? "absolute left-1/2 -translate-x-1/2" : "ml-2 mr-auto")}>
           <ul className="flex items-center gap-1">
             {links.map(({ href, label }) => (
               <li key={href}>
@@ -139,8 +150,10 @@ export default function Navbar({ signedInHint }: { signedInHint: boolean }) {
                   href={href}
                   aria-current={isCurrent(href) ? "page" : undefined}
                   className={cn(
-                    "rounded-md px-3 py-2 text-sm transition-colors",
+                    "text-sm transition-colors",
+                    home ? "rounded-full px-4 py-2" : "rounded-md px-3 py-2",
                     isLit(href) ? "text-foreground" : "text-muted-foreground hover:text-foreground",
+                    home && isLit(href) && "bg-accent",
                   )}
                 >
                   {label}
@@ -150,25 +163,26 @@ export default function Navbar({ signedInHint }: { signedInHint: boolean }) {
           </ul>
         </nav>
 
-        <div className="relative flex items-center gap-2">
-          {starting && (
+        <div className={cn("relative flex items-center gap-2", home && glide, home && scrolled && "md:-translate-x-(--pull)")}>
+          {/* Only where it fits beside the centred links: not in the pill */}
+          {starting && !scrolled && (
             <span
               role="status"
               title="Our free servers sleep when nobody's around; waking them takes about a minute"
-              className="hidden items-center gap-2 rounded-full border border-warning/30 bg-warning/10 px-3 py-1.5 text-[12px] text-warning lg:flex"
+              className="hidden items-center gap-2 rounded-full border border-warning/30 bg-warning/10 px-3 py-1.5 text-[12px] text-warning xl:flex"
             >
               <Spinner className="size-3 border-warning/30 border-t-warning" /> Starting servers…
             </span>
           )}
           {!signedIn ? (
             <>
-              <Link href="/login" className={cn(buttonVariants({ variant: "ghost", size: "sm" }), "hidden md:inline-flex")}>
+              <Link
+                href="/login"
+                className={cn(buttonVariants({ variant: "ghost", size: "sm" }), "hidden md:inline-flex", home && "rounded-full")}
+              >
                 Log in
               </Link>
-              <Link
-                href="/register"
-                className={cn(buttonVariants({ variant: "primary", size: "sm" }), home && "h-9 rounded-[10px] px-4 text-[15px]")}
-              >
+              <Link href="/register" className={cn(buttonVariants({ variant: "primary", size: "sm" }), home && "rounded-full px-4")}>
                 Get started
               </Link>
             </>
@@ -230,7 +244,7 @@ export default function Navbar({ signedInHint }: { signedInHint: boolean }) {
             aria-controls={menu.id}
             className={cn(
               "flex h-10 items-center gap-2 border border-border-strong px-3 text-[13px] font-medium text-foreground transition-colors hover:bg-accent md:hidden",
-              home ? "rounded-[10px]" : "rounded-md",
+              home ? "rounded-full px-4" : "rounded-md",
             )}
           >
             <span aria-hidden className="relative block h-2.5 w-3.5">
@@ -257,7 +271,7 @@ export default function Navbar({ signedInHint }: { signedInHint: boolean }) {
             aria-label="Menu"
             className={cn(
               "animate-fadeIn absolute inset-x-0 top-full border border-border bg-background px-4 py-2 shadow-2xl shadow-black md:hidden",
-              home && "mx-3 mt-2 rounded-2xl border-border-strong px-5",
+              home && "mx-3 mt-2 rounded-3xl border-border-strong px-5",
             )}
           >
             <ul>

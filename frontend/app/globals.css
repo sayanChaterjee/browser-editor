@@ -171,3 +171,44 @@ body:has([data-home]) {
     transform: translateY(0);
   }
 }
+
+/* Kites in the wind (components/landing/kiteScene), only while on screen (WhileVisible) */
+@keyframes kiteSway {
+  from {
+    transform: rotate(-1.6deg);
+  }
+  to {
+    transform: rotate(1.9deg);
+  }
+}
+@keyframes kiteTilt {
+  from {
+    transform: rotate(-4deg);
+  }
+  to {
+    transform: rotate(5deg);
+  }
+}
+@keyframes kiteTail {
+  from {
+    transform: rotate(8deg);
+  }
+  to {
+    transform: rotate(-9deg);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .kite-sway {
+    animation: kiteSway 6s ease-in-out infinite alternate;
+  }
+  .kite-tilt {
+    animation: kiteTilt 4s ease-in-out infinite alternate;
+  }
+  .kite-sway .kite-tail {
+    transform-origin: 0 62px;
+    animation: kiteTail 1.9s ease-in-out infinite alternate;
+  }
+  [data-onscreen="false"] :is(.kite-sway, .kite-tilt, .kite-tail) {
+    animation-play-state: paused;
+  }
+}
