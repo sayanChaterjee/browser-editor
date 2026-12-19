@@ -52,7 +52,7 @@ jobs:
         run: npm run build
 
   frontend:
-    name: Frontend (lint, typecheck, build)
+    name: Frontend (lint, typecheck, test, build)
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -69,6 +69,8 @@ jobs:
         run: npx eslint .
       - name: Type check
         run: npx tsc --noEmit -p .
+      - name: Tests
+        run: npm test
       - name: Build
         run: npm run build
         env:
