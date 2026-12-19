@@ -10,7 +10,7 @@ idle can take ~30–60 s while services wake up).
 
 | Home page | Editor |
 |---|---|
-| ![Home page: the headline above a demo of the editor](docs/screenshots/landing.png) | ![Editor: HTML on the left, the live preview on the right](docs/screenshots/editor.png) |
+| ![Home page: the headline above an example contest, your page next to the target](docs/screenshots/landing.png) | ![Editor: HTML on the left, the live preview on the right](docs/screenshots/editor.png) |
 | **Grading a contest** | **Contest entries (admin)** |
 | ![Grading: an entry next to the target, with the rubric beside them](docs/screenshots/grading.png) | ![Entries: each student's rank, score, time and strikes](docs/screenshots/admin.png) |
 
@@ -166,7 +166,7 @@ scripts/smoke.sh
   submissions (one per participant, and those the server submits itself), disqualification, the
   admins' entry list and its CSV export, grading, ranking, published results
   and deletion. They run against real Redis and MongoDB, which CI provides.
-- **Frontend tests (52):** `cd frontend && npm test`. Entering and submitting a contest with its
+- **Frontend tests (54):** `cd frontend && npm test`. Entering and submitting a contest with its
   retries, strikes and full screen, autosave, and which copy of a project opens.
 - **Smoke test (65 checks):** sign-up, identity-service refusing direct calls, the starter project event, saving and reading, sign-out,
   a contest (strike → submit → entry list and CSV → score → results), and ban → disqualification → unban.
