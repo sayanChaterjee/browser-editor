@@ -19,8 +19,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Spinner } from '@/components/ui/spinner';
-import { duration } from '@/lib/gradingApi';
-import { cn } from '@/lib/utils';
+import { cn, duration } from '@/lib/utils';
 
 const messageOf = (err: unknown, fallback: string) => (err instanceof Error && err.message) || fallback;
 

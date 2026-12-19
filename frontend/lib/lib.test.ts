@@ -1,9 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
-import { duration } from "./gradingApi";
 import { isChunkFailure, shouldReloadFor } from "./errors";
 import { buildPreviewDocument } from "./previewDocument";
 import { isContestProject } from "./session";
-import { timeAgo } from "./utils";
+import { duration, timeAgo } from "./utils";
 
 vi.mock("./auth-client", () => ({ signOut: vi.fn() }));
 vi.mock("./indexedDB", () => ({ clearLocalProjects: vi.fn() }));

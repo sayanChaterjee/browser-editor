@@ -29,7 +29,7 @@ export function fakeServer(routes: Record<string, Handler>) {
     const handler = routes[key];
     const { status = 200, body = {} }: Answer =
       typeof handler === "function" ? handler(call) : { body: handler };
-    return new Response(JSON.stringify(body), { status });
+    return new Response(status === 204 ? null : JSON.stringify(body), { status });
   });
   return {
     calls,

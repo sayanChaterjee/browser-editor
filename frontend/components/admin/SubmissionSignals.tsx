@@ -3,7 +3,7 @@
 import { History, TriangleAlert } from 'lucide-react';
 import type { Submission, SubmissionFlag } from '@/lib/adminApi';
 import { Badge } from '@/components/ui/badge';
-import { cn } from '@/lib/utils';
+import { cn, duration } from '@/lib/utils';
 
 export const FLAG_LABELS: Record<SubmissionFlag, { label: string; hint: string }> = {
   'missing-heartbeats': { label: 'Missing heartbeats', hint: 'The editor reported far less often than it should have: reports blocked, or the contest page wasn\'t open' },
@@ -15,7 +15,6 @@ export const FLAG_LABELS: Record<SubmissionFlag, { label: string; hint: string }
 };
 
 const percent = (value: number) => `${Math.round(value * 100)}%`;
-const duration = (seconds: number) => (seconds >= 60 ? `${Math.floor(seconds / 60)}m ${seconds % 60}s` : `${seconds}s`);
 
 function Stat({ label, value, detail, alert }: { label: string; value: string; detail?: string; alert?: boolean }) {
   return (

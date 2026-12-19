@@ -82,6 +82,25 @@ describe("opening practice", () => {
     expect(result.current.showCreateModal).toBe(true);
   });
 
+  it("opens this browser's copy at once; edits made before the server answers are kept", async () => {
+    localStorage.setItem("ceditor:lastUser", "u1");
+    local.set("p1", copy({ updatedAt: "2026-01-15T00:00:00.000Z" }));
+    const answer: { list?: () => void } = {};
+    const server = fakeServer({ [PROFILE]: user, [LIST]: [project()], [SYNC]: {} });
+    const answering = globalThis.fetch;
+    vi.stubGlobal("fetch", async (input: string, init?: RequestInit) => {
+      if (input === "/api/v1/code") await new Promise<void>((resolve) => (answer.list = resolve));
+      return answering(input, init);
+    });
+    const { result } = await open();
+    expect([result.current.html, result.current.isLoading]).toEqual(["<p>local</p>", false]);
+    act(() => result.current.setHtml("<p>typed</p>"));
+    answer.list!();
+    await pass(1_500);
+    expect(result.current.html).toBe("<p>typed</p>");
+    expect(server.to("PATCH", "/api/v1/code/sync/p1").map((c) => c.body)).toEqual([{ html: "<p>typed</p>" }]);
+  });
+
   it("a new account waits for its starter project", async () => {
     let asked = 0;
     fakeServer({

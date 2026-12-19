@@ -11,9 +11,9 @@ import { Badge } from "../ui/badge";
 import { Button, buttonVariants } from "../ui/button";
 import { Input, Label } from "../ui/input";
 import { Spinner } from "../ui/spinner";
-import { duration, fetchJudging, fetchJudgingEntry, saveMarks, type Judging, type JudgingEntry, type Marks } from "@/lib/gradingApi";
+import { fetchJudging, fetchJudgingEntry, saveMarks, type Judging, type JudgingEntry, type Marks } from "@/lib/gradingApi";
 import type { Submission } from "@/lib/adminApi";
-import { cn } from "@/lib/utils";
+import { cn, duration } from "@/lib/utils";
 
 const messageOf = (err: unknown) => (err instanceof Error && err.message) || "Something went wrong";
 const nameOf = (entry: JudgingEntry) => entry.name ?? `User ${entry.userId.slice(-6)}`;

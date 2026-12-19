@@ -28,7 +28,7 @@ const routes = {
   "GET /api/v1/user/profile": { id: "u1" },
   "GET /api/v1/code/p1": project,
   [`GET /api/v1/contest/${ID}/question`]: { imageUrl: "", html: "", css: "", js: "" },
-  "POST /api/v1/contest/activity/p1": {},
+  "POST /api/v1/contest/activity/p1": () => ({ status: 204 }),
   "POST /api/v1/contest/strikes/p1": { warningCount: 1 },
   "POST /api/v1/code/save": { _id: "p1" },
   [`POST ${ENTRY}`]: {},
