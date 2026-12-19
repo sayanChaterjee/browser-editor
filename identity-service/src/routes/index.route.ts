@@ -8,8 +8,8 @@ import { metrics } from '../config/metrics';
 
 const indexRouter = Router();
 
-indexRouter.get('/', async (req, res): Promise<any> => {
-  return res.json({ service: config.SERVICE_NAME, status: 'running' });
+indexRouter.get('/', async (req, res) => {
+  return void res.json({ service: config.SERVICE_NAME, status: 'running' });
 });
 
 // /health (liveness) and /ready: MongoDB is required; Redis (session-cache revocation)

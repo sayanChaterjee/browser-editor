@@ -13,6 +13,10 @@ import { ContestError, phaseOf } from './contests';
  * the students' own (code-service) and stay.
  */
 
+// Models of different documents, used only for what they share
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type AnyModel = mongoose.Model<any>;
+
 export interface ContestData {
   participants: number;
   submissions: number;
@@ -46,7 +50,7 @@ export async function removeContestData(contestIds: string[], write: boolean, se
   // An empty $or is an error
   const ofWork = work.length ? { $or: work } : { _id: { $in: [] } };
   // One after the other: a transaction can't run operations in parallel
-  const remove = async (model: mongoose.Model<any>, filter: object) =>
+  const remove = async (model: AnyModel, filter: object) =>
     write ? (await model.deleteMany(filter, { session })).deletedCount : model.countDocuments(filter, { session });
   return {
     snapshots: await remove(Snapshot, ofWork),
@@ -72,7 +76,7 @@ export async function deleteContest(contestId: string, now = new Date()): Promis
 /** Contests that were deleted when deleting left their data behind (scripts/delete-orphaned-contest-data). */
 export async function deletedContestsWithData(): Promise<string[]> {
   const named = new Set<string>();
-  for (const model of [Participant, Submission, Score] as mongoose.Model<any>[]) {
+  for (const model of [Participant, Submission, Score] as AnyModel[]) {
     for (const id of await model.distinct('contestId', { contestId: { $ne: null } })) named.add(String(id));
   }
   const existing = new Set((await Contest.distinct('_id')).map(String));

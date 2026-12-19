@@ -27,8 +27,7 @@ let dbPromise: Promise<IDBPDatabase<ProjectDB>> | null = null;
 const getDB = () => {
     if (!dbPromise) {
         dbPromise = openDB<ProjectDB>(DB_NAME, VERSION, {
-            upgrade(db, oldVersion, newVersion) {
-                console.log(`Upgrading IDB from ${oldVersion} to ${newVersion}`);
+            upgrade(db) {
                 if (!db.objectStoreNames.contains(STORE_NAME)) {
                     db.createObjectStore(STORE_NAME, { keyPath: 'id' });
                 }
@@ -74,8 +73,5 @@ export const clearMismatchingProjects = async (userId: string) => {
     const toDelete = all.filter((p: LocalProject) => p.userId !== userId);
     for (const p of toDelete) {
         await db.delete(STORE_NAME, p.id);
-    }
-    if (toDelete.length > 0) {
-        console.log(`Cleared ${toDelete.length} mismatching local projects`);
     }
 };

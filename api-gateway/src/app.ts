@@ -1,3 +1,4 @@
+import axios from 'axios';
 import dotenv from "dotenv";
 dotenv.config();
 import logger from "./config/logger";
@@ -158,11 +159,12 @@ app.get("/api/v1/dashboard", async (req: Request, res: Response) => {
       projects: projectsRes.data,
       timestamp: new Date().toISOString()
     });
-  } catch (error: any) {
-    logger.error('Dashboard aggregation failed:', error.message);
-    res.status(error.response?.status || 500).json({
+  } catch (error) {
+    const { message } = error as Error;
+    logger.error('Dashboard aggregation failed:', message);
+    res.status((axios.isAxiosError(error) && error.response?.status) || 500).json({
       message: 'Failed to aggregate dashboard data',
-      error: error.message
+      error: message
     });
   }
 });

@@ -30,17 +30,17 @@ const submissionSchema = z.object({
 
 // POST /submissions - Submit the contest entry (201). One per participant: sent again, it
 // answers 200 with the stored one, so the editor can safely retry
-attemptRouter.post('/submissions', async (req: Request, res: Response): Promise<any> => {
+attemptRouter.post('/submissions', async (req: Request, res: Response) => {
   const parsed = submissionSchema.safeParse(req.body);
   if (!parsed.success) {
-    return res.status(400).json({ errors: parsed.error.errors });
+    return void res.status(400).json({ errors: parsed.error.errors });
   }
   let submission, created;
   try {
     ({ submission, created } = await submitEntry({ ...parsed.data, userId: req.userContext!.id }, publishContestEvent));
     void outboxRelay.wake(); // committed: send the event now rather than at the next tick
   } catch (error) {
-    if (error instanceof ContestError) return res.status(error.status).json({ message: error.message });
+    if (error instanceof ContestError) return void res.status(error.status).json({ message: error.message });
     throw error;
   }
   if (created) {
@@ -85,10 +85,10 @@ attemptRouter.post('/activity/:projectId', async (req: Request, res: Response) =
 });
 
 // POST /strikes/:projectId - Record an anti-cheat strike (e.g. the user left the contest tab)
-attemptRouter.post('/strikes/:projectId', async (req: Request, res: Response): Promise<any> => {
+attemptRouter.post('/strikes/:projectId', async (req: Request, res: Response) => {
   const projectId = String(req.params.projectId);
   if (!isValidObjectId(projectId)) {
-    return res.status(400).json({ message: 'Invalid project id' });
+    return void res.status(400).json({ message: 'Invalid project id' });
   }
   const strikeCount = await recordStrike(req.userContext!.id, projectId, publishContestEvent);
   void outboxRelay.wake();
