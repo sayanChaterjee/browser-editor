@@ -116,7 +116,7 @@ async function proxyRequest(request: NextRequest, pathSegments: string[]) {
     if (isChallenge(response)) {
       console.error(`[Proxy][${requestId}] Still challenged after retries`);
       return NextResponse.json(
-        { error: "BackendBusy", message: "The server is busy. Retrying shortly.", busy: true },
+        { error: "BackendBusy", code: "UNAVAILABLE", message: "The server is busy. Please try again in a moment.", busy: true },
         { status: 503, headers: { "Retry-After": "5", "x-backend-busy": "1" } },
       );
     }
@@ -188,6 +188,9 @@ async function proxyRequest(request: NextRequest, pathSegments: string[]) {
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     console.error(`[Proxy][${requestId}] Fatal Error:`, message);
-    return NextResponse.json({ error: "Proxy error", message, requestId }, { status: 500 });
+    return NextResponse.json(
+      { error: "Proxy error", code: "INTERNAL_ERROR", message: "Couldn't reach the server. Please try again in a moment.", requestId },
+      { status: 500 },
+    );
   }
 }

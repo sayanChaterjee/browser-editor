@@ -4,6 +4,8 @@ import assert from 'node:assert/strict';
 import { AddressInfo } from 'net';
 import express from 'express';
 import { codeRouter } from './code.route';
+import { errorHandler } from '@ceditor/common';
+import logger from '../config/logger';
 import { jsonBody } from '../middlewares/body.middleware';
 import Project from '../models/project.model';
 import redis from '../config/redis';
@@ -16,6 +18,7 @@ useTestDatabases();
 const app = express();
 app.use(jsonBody);
 app.use(codeRouter);
+app.use(errorHandler(logger));
 let server: ReturnType<typeof app.listen>;
 before(async () => {
   server = app.listen(0);
@@ -56,11 +59,11 @@ test('save answers with the project, and creates it once', { skip }, async () =>
 
 test('save refuses a missing, empty or non-text name', { skip }, async () => {
   const missing = await call('amy', 'POST', '/save', { html: 'x' });
-  assert.deepEqual([missing.status, missing.json], [400, { message: 'Project name is required' }]);
+  assert.deepEqual([missing.status, missing.json], [400, { message: 'Project name is required', code: 'BAD_REQUEST' }]);
   for (const name of ['', 5]) {
     const bad = await call('amy', 'POST', '/save', { name, html: 'x' });
     assert.equal(bad.status, 400);
-    assert.ok(Array.isArray(bad.json.errors));
+    assert.ok(Array.isArray(bad.json.errors) && bad.json.message);
   }
 });
 
@@ -89,7 +92,7 @@ test('a project opens for its owner only, also from the cache', { skip }, async 
     const mine = await call('ned', 'GET', `/${_id}`);
     assert.deepEqual([mine.status, mine.json.name, mine.json.html], [200, 'Mine', '<p>hi</p>'], round);
     const theirs = await call('eve', 'GET', `/${_id}`);
-    assert.deepEqual([theirs.status, theirs.json], [404, { message: 'Project not found' }], round);
+    assert.deepEqual([theirs.status, theirs.json], [404, { message: 'Project not found', code: 'NOT_FOUND' }], round);
   }
   assert.equal((await call('ned', 'GET', `/${MISSING}`)).status, 404);
 });
@@ -111,7 +114,7 @@ test('sync refuses nothing to sync, other people and unknown projects', { skip }
   assert.equal((await call('eve', 'PATCH', `/sync/${_id}`, { html: 'x' })).status, 404, 'in MongoDB');
   assert.equal((await call('pia', 'PATCH', `/sync/${MISSING}`, { html: 'x' })).status, 404);
   const broken = await call('pia', 'PATCH', `/sync/${_id}`, { patches: [{ op: 'replace', path: '/nope/deep', value: 'x' }] });
-  assert.deepEqual([broken.status, broken.json.message], [500, 'Incremental sync failed']);
+  assert.deepEqual([broken.status, broken.json.message], [400, "The patches don't fit the project's current code"]);
 });
 
 test("the preview is the owner's page as HTML", { skip }, async () => {
@@ -146,5 +149,5 @@ test("any user's projects are listed for admins only", { skip }, async () => {
   const list = await call('boss', 'GET', '/admin/projects/sam', undefined, 'admin');
   assert.deepEqual([list.status, list.json.map((p: { name: string }) => p.name)], [200, ['Seen by admins']]);
   const refused = await call('sam', 'GET', '/admin/projects/sam');
-  assert.deepEqual([refused.status, refused.json], [403, { message: 'Forbidden: Admin access required' }]);
+  assert.deepEqual([refused.status, refused.json], [403, { message: 'Forbidden: Admin access required', code: 'FORBIDDEN' }]);
 });

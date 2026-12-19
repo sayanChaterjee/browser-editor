@@ -1,6 +1,8 @@
 import { userTokenFor } from '../test/env';
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
+import logger from '../config/logger';
+import { errorHandler } from '@ceditor/common';
 import type { AddressInfo } from 'node:net';
 import express from 'express';
 import mongoose from 'mongoose';
@@ -21,6 +23,7 @@ const skip = url ? false : 'MONGO_TEST_URL not set';
 const app = express();
 app.use(express.json());
 app.use('/contest', contestRouter);
+app.use(errorHandler(logger));
 const server = app.listen(0);
 
 before(async () => {

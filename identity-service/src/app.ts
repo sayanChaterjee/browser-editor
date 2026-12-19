@@ -5,7 +5,6 @@ import cookieParser from 'cookie-parser';
 import express from 'express';
 import helmet from 'helmet';
 
-import { errorHandler } from './middlewares/error.middleware';
 import { corsMiddleware } from './middlewares/cors.middleware';
 import logger from './config/logger';
 import { reqLogger } from './middlewares/req.middleware';
@@ -13,7 +12,15 @@ import { config } from './config';
 import { indexRouter } from './routes';
 import { userRouter } from './routes/user.route';
 import redis from './config/redis';
-import { correlationMiddleware, ensureOutboxIndexes, internalSecurity, setupGracefulShutdown } from '@ceditor/common';
+import {
+  correlationMiddleware,
+  ensureOutboxIndexes,
+  errorBody,
+  errorHandler,
+  getCorrelationId,
+  internalSecurity,
+  setupGracefulShutdown,
+} from '@ceditor/common';
 import mongoose from 'mongoose';
 import { outboxRelay } from './events/publisher';
 import { connectDB, disconnectDB } from './db/db';
@@ -52,7 +59,7 @@ app.use('/api/auth', requireGateway, corsMiddleware, (req, res) => {
     return handler(req, res);
   } catch (error) {
     logger.error('Auth handler error:', error);
-    res.status(500).json({ error: 'Authentication service unavailable' });
+    res.status(500).json(errorBody(500, 'Signing in is not available right now. Please try again.', { requestId: getCorrelationId() }));
   }
 });
 
@@ -62,7 +69,7 @@ app.use('/users', requireGateway, userRouter);
 // Health checks and metrics
 app.use('/', indexRouter);
 
-app.use(errorHandler);
+app.use(errorHandler(logger));
 
 (async () => {
   try {

@@ -1,5 +1,6 @@
 export * from './config';
 export * from './context';
+export * from './errors';
 export * from './health';
 export * from './kafka';
 export * from './logger';

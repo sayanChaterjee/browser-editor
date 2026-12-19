@@ -1,5 +1,6 @@
 import { randomUUID } from 'crypto';
 import { Request, Response, NextFunction } from 'express';
+import { errorBody } from '@ceditor/common';
 import redis, { redisUp } from '../config/redis';
 import logger from '../config/logger';
 
@@ -41,9 +42,7 @@ export const conflictLock =
       }
       if (!acquired) {
         logger.warn(`Conflict detected: ${lockKey} is still being saved by another request.`);
-        return res.status(409).json({
-          message: 'Conflict: This project is currently being updated in another session. Please wait.',
-        });
+        return res.status(409).json(errorBody(409, 'This project is being saved somewhere else right now. Wait a moment and try again.'));
       }
 
       // 'close' follows every response, finished or not. Never throws: a rejected release would

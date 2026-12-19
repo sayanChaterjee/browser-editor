@@ -89,6 +89,9 @@ request "save project" POST /api/v1/code/save \
 PROJECT_ID="$(jq -r '._id' <<<"$BODY")"
 [[ -n "$PROJECT_ID" && "$PROJECT_ID" != "null" ]] || fail "save returned project id" "$BODY"
 
+expect_status "invalid save is refused" 400 "$JAR" POST /api/v1/code/save '{"html":5}'
+jq -e '.message != null and .code == "VALIDATION_ERROR"' <<<"$BODY" >/dev/null || fail "a refusal has its reason and code" "$BODY"
+
 request "list projects" GET /api/v1/code
 jq -e --arg id "$PROJECT_ID" 'map(._id) | index($id) != null' <<<"$BODY" >/dev/null \
   || fail "saved project appears in list" "$BODY"

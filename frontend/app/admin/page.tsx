@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { User, Project, Submission, fetchAllUsers, fetchUserProjectsAdmin, fetchUserSubmissionsAdmin } from "@/lib/adminApi";
-import { ApiError } from "@/lib/api";
+import { ApiError, reasonOf } from "@/lib/api";
 import { fetchProfile } from "@/lib/userApi";
 import UserActivityList from "@/components/admin/UserActivityList";
 import UserHeader from "@/components/admin/UserHeader";
@@ -64,7 +64,7 @@ export default function AdminDashboard() {
         setUsers(userData);
       } catch (err) {
         console.error("Failed to init dashboard:", err);
-        setError("Failed to load users. Please ensure you are logged in.");
+        setError(`The users didn't load. ${reasonOf(err)}`);
       } finally {
         setLoading(false);
       }

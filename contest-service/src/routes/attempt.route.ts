@@ -1,9 +1,9 @@
 import { Router, Request, Response } from 'express';
 import { isValidObjectId } from 'mongoose';
 import { z } from 'zod';
+import { HttpError } from '@ceditor/common';
 import { recordStrike, submitEntry } from '../domain/attempts';
 import { recordActivity } from '../domain/activity';
-import { ContestError } from '../domain/contests';
 import { replayFor, saveSnapshot, snapshotCode } from '../domain/replay';
 import { outboxRelay, publishContestEvent } from '../events/publisher';
 import Contest from '../models/contest.model';
@@ -18,7 +18,7 @@ const attemptRouter = Router();
 attemptRouter.use(requireUser);
 
 // One file of code: bounded like a project's
-const file = z.string().max(500_000);
+const file = z.string().max(500_000, 'Each file can be at most 500 KB');
 
 const submissionSchema = z.object({
   projectId: z.string().refine(isValidObjectId, 'projectId must be a project id'),
@@ -31,18 +31,9 @@ const submissionSchema = z.object({
 // POST /submissions - Submit the contest entry (201). One per participant: sent again, it
 // answers 200 with the stored one, so the editor can safely retry
 attemptRouter.post('/submissions', async (req: Request, res: Response) => {
-  const parsed = submissionSchema.safeParse(req.body);
-  if (!parsed.success) {
-    return void res.status(400).json({ errors: parsed.error.errors });
-  }
-  let submission, created;
-  try {
-    ({ submission, created } = await submitEntry({ ...parsed.data, userId: req.userContext!.id }, publishContestEvent));
-    void outboxRelay.wake(); // committed: send the event now rather than at the next tick
-  } catch (error) {
-    if (error instanceof ContestError) return void res.status(error.status).json({ message: error.message });
-    throw error;
-  }
+  const entry = submissionSchema.parse(req.body);
+  const { submission, created } = await submitEntry({ ...entry, userId: req.userContext!.id }, publishContestEvent);
+  void outboxRelay.wake(); // committed: send the event now rather than at the next tick
   if (created) {
     submissionsCreated.inc();
     for (const flag of submission.flags) submissionFlags.inc({ flag });
@@ -76,8 +67,7 @@ attemptRouter.post('/activity/:projectId', async (req: Request, res: Response) =
   const projectId = String(req.params.projectId);
   const parsed = activitySchema.safeParse(req.body ?? {});
   if (!isValidObjectId(projectId) || !parsed.success) {
-    res.status(400).json({ message: 'Invalid activity report' });
-    return;
+    throw new HttpError(400, 'Invalid activity report');
   }
   const { snapshot, ...delta } = parsed.data;
   await recordActivity(req.userContext!.id, projectId, delta);
@@ -90,7 +80,7 @@ attemptRouter.post('/activity/:projectId', async (req: Request, res: Response) =
 attemptRouter.post('/strikes/:projectId', async (req: Request, res: Response) => {
   const projectId = String(req.params.projectId);
   if (!isValidObjectId(projectId)) {
-    return void res.status(400).json({ message: 'Invalid project id' });
+    throw new HttpError(400, 'Invalid project id');
   }
   const strikeCount = await recordStrike(req.userContext!.id, projectId, publishContestEvent);
   void outboxRelay.wake();
@@ -108,15 +98,7 @@ attemptRouter.get('/admin/submissions/:userId', requireAdmin, async (req: Reques
   res.json(submissions.map((s) => ({ ...s.toObject(), allowExternalFiles: allowing.has(String(s.contestId)) })));
 });
 
-// Turns ContestError into its status (404s for unknown submissions or snapshots)
-const answer = (load: (req: Request) => Promise<unknown>) => async (req: Request, res: Response) => {
-  try {
-    res.json(await load(req));
-  } catch (error) {
-    if (!(error instanceof ContestError)) throw error;
-    res.status(error.status).json({ message: error.message });
-  }
-};
+const answer = (load: (req: Request) => Promise<unknown>) => async (req: Request, res: Response) => void res.json(await load(req));
 
 // GET /admin/replay/:submissionId - How a submission came about: timeline and snapshot list
 attemptRouter.get(

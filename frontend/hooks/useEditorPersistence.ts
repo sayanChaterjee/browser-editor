@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { saveLocalProject } from "../lib/indexedDB";
+import { lastingReason } from "../lib/api";
 import { saveProject } from "../lib/projectsApi";
 
 interface PersistenceProps {
@@ -27,7 +28,7 @@ export function useEditorPersistence(props: PersistenceProps) {
   });
 
   // The last save to the server failed; the next one is at most 10 s away
-  const [syncFailed, setSyncFailed] = useState(false);
+  const [failure, setFailure] = useState<{ reason?: string } | null>(null);
 
   const saveToIDB = async () => {
     const { isLoading, projectId, userId, projectName, html, css, js } = latest.current;
@@ -54,10 +55,10 @@ export function useEditorPersistence(props: PersistenceProps) {
 
     try {
       await saveProject({ name: projectName, html, css, js, timeLeft });
-      setSyncFailed(false);
+      setFailure(null);
     } catch (error) {
       console.error("Auto-sync failed", error);
-      setSyncFailed(true);
+      setFailure({ reason: lastingReason(error) });
     }
   };
 
@@ -82,5 +83,5 @@ export function useEditorPersistence(props: PersistenceProps) {
     return () => clearInterval(interval);
   }, [contestStarted, isLoading, projectId]);
 
-  return { saveToIDB, syncToBackend, syncFailed };
+  return { saveToIDB, syncToBackend, syncFailed: failure !== null, syncReason: failure?.reason };
 }

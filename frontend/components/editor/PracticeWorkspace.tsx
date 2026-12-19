@@ -38,6 +38,7 @@ export default function PracticeWorkspace() {
     handleCreateProject,
     saveCode,
     autosaveFailed,
+    autosaveReason,
     isLoading,
     loadingMessage,
     loadFailed,
@@ -154,7 +155,7 @@ export default function PracticeWorkspace() {
         toolbar={
           <div className="flex h-11 items-center gap-2 border-b border-border px-3">
             <span role="status" className="min-w-0 truncate text-[13px] text-subtle-foreground">
-              {autosaveFailed ? <SaveFailed /> : "Changes save automatically"}
+              {autosaveFailed ? <SaveFailed reason={autosaveReason} /> : "Changes save automatically"}
             </span>
             <Button size="sm" variant="secondary" className="ml-auto" onClick={save} disabled={saving}>
               {saving ? <Spinner className="size-4" /> : <Save />} {saving ? "Saving…" : "Save"}

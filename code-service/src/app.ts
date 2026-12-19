@@ -5,6 +5,7 @@ import helmet from 'helmet';
 import mongoose from 'mongoose';
 import {
   correlationMiddleware,
+  errorHandler,
   healthRoutes,
   internalSecurity,
   isRedisReady,
@@ -47,6 +48,9 @@ app.use(metrics.metricsRoute);
 
 const requireGateway = internalSecurity(config.INTERNAL_GATEWAY_SECRET, logger);
 app.use('/', requireGateway, codeRouter);
+
+// Last: what went wrong, in the shape every service uses
+app.use(errorHandler(logger));
 
 const startServer = async () => {
   try {

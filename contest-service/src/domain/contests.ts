@@ -1,3 +1,4 @@
+import { HttpError } from '@ceditor/common';
 import type { ClientSession } from 'mongoose';
 import Attempt from '../models/attempt.model';
 import Contest, { IContest } from '../models/contest.model';
@@ -41,14 +42,7 @@ export function summary(contest: IContest, now = new Date()) {
 
 export const isJudge = (contest: IContest, userId: string) => contest.judges.some((j) => j.userId === userId);
 
-export class ContestError extends Error {
-  constructor(
-    readonly status: number,
-    message: string,
-  ) {
-    super(message);
-  }
-}
+export class ContestError extends HttpError {}
 
 async function published(contestId: string): Promise<IContest> {
   const contest = await Contest.findById(contestId).catch(() => null);

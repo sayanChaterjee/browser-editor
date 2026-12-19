@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ApiError } from "../lib/api";
+import { ApiError, reasonOf, sentence } from "../lib/api";
 import { clearMismatchingProjects, deleteLocalProject } from "../lib/indexedDB";
 import { isNewAccount, latestCode, listProjects, localProjectToOpen, projectToOpen, STARTER } from "../lib/practiceProject";
 import { saveProject, type Code, type Project } from "../lib/projectsApi";
@@ -49,7 +49,7 @@ export function useProjectManager({ onLogout, showToast, onUserLoaded }: UseProj
     setLoadAttempt((attempt) => attempt + 1);
   };
 
-  const { autosaveFailed, markSynced } = useAutosave({ projectId, html, css, js, isLoading });
+  const { autosaveFailed, autosaveReason, markSynced } = useAutosave({ projectId, html, css, js, isLoading });
 
   const notify = (message: string, type: "success" | "error" | "warning" | "info" = "info") => {
     if (showToast) {
@@ -220,7 +220,7 @@ export function useProjectManager({ onLogout, showToast, onUserLoaded }: UseProj
         notify("Project created but missing ID. Please try again.", "warning");
       }
     } catch (err) {
-      notify(err instanceof ApiError ? `Failed to create project: ${err.message}` : "Network error while creating project.", "error");
+      notify(`The project wasn't created. ${reasonOf(err)}`, "error");
     } finally {
       setIsCreatingProject(false);
       setShowCreateModal(false);
@@ -236,7 +236,7 @@ export function useProjectManager({ onLogout, showToast, onUserLoaded }: UseProj
       notify("Code saved successfully!", "success");
     } catch (error) {
       console.error("Failed to save code", error);
-      notify("Failed to save code. Please check your connection.", "error");
+      notify(`Not saved. ${sentence(reasonOf(error))} Your code is still in this browser.`, "error");
     }
   };
 
@@ -259,6 +259,7 @@ export function useProjectManager({ onLogout, showToast, onUserLoaded }: UseProj
     handleCreateProject,
     saveCode,
     autosaveFailed,
+    autosaveReason,
     isLoading,
     loadingMessage,
     loadFailed,

@@ -80,7 +80,7 @@ correlation ID across services.
 
 ## Design decisions
 
-The HTTP endpoints are listed in [docs/api.md](docs/api.md).
+The HTTP endpoints and the error format are in [docs/api.md](docs/api.md).
 
 One-page records in [docs/adr](docs/adr), each with the alternatives and trade-offs:
 
@@ -160,15 +160,15 @@ REDIS_TEST_URL=redis://localhost:6379/15 MONGO_TEST_URL=mongodb://localhost:2701
 scripts/smoke.sh
 ```
 
-- **Backend tests (163):** the shared packages and contracts. Gateway: client-IP trust, the
+- **Backend tests (168):** the shared packages and contracts. Gateway: client-IP trust, the
   session cache, revocation and fallbacks, routing, rate limits and the circuit breaker. code-service: what every project
   route answers, the save path, including the mid-flush race and Redis outages, and event idempotency. contest-service: strikes,
   submissions (one per participant, and those the server submits itself), disqualification, the
   admins' entry list and its CSV export, grading, ranking, published results
   and deletion. They run against real Redis and MongoDB, which CI provides.
-- **Frontend tests (46):** `cd frontend && npm test`. Entering and submitting a contest with its
+- **Frontend tests (52):** `cd frontend && npm test`. Entering and submitting a contest with its
   retries, strikes and full screen, autosave, and which copy of a project opens.
-- **Smoke test (64 checks):** sign-up, identity-service refusing direct calls, the starter project event, saving and reading, sign-out,
+- **Smoke test (65 checks):** sign-up, identity-service refusing direct calls, the starter project event, saving and reading, sign-out,
   a contest (strike → submit → entry list and CSV → score → results), and ban → disqualification → unban.
 - **CI** (GitHub Actions) runs all of the above on every PR, plus the frontend's lint, types and build.
 

@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { lastingReason } from "../lib/api";
 import { syncProject, type Code } from "../lib/projectsApi";
 
 // This long after the last edit, or after a save that failed
@@ -17,7 +18,7 @@ export function useAutosave({ projectId, html, css, js, isLoading }: AutosavePro
   // What the server has
   const [synced, setSynced] = useState<Code>({ html: "", css: "", js: "" });
   // The last failed autosave: a new object each time, so the effect below runs again and retries
-  const [failed, setFailed] = useState<{ projectId: string } | null>(null);
+  const [failed, setFailed] = useState<{ projectId: string; reason?: string } | null>(null);
 
   const unsynced = html !== synced.html || css !== synced.css || js !== synced.js;
   const autosaveFailed = unsynced && !!failed && failed.projectId === projectId;
@@ -42,7 +43,7 @@ export function useAutosave({ projectId, html, css, js, isLoading }: AutosavePro
           markSynced({ html, css, js });
         } catch (err) {
           console.error("Auto-sync failed:", err);
-          setFailed({ projectId });
+          setFailed({ projectId, reason: lastingReason(err) });
         }
       },
       autosaveFailed ? AUTOSAVE_RETRY_MS : AUTOSAVE_MS,
@@ -51,5 +52,5 @@ export function useAutosave({ projectId, html, css, js, isLoading }: AutosavePro
     return () => clearTimeout(timer);
   }, [html, css, js, projectId, isLoading, synced, unsynced, failed, autosaveFailed, markSynced]);
 
-  return { autosaveFailed, markSynced };
+  return { autosaveFailed, autosaveReason: autosaveFailed ? failed?.reason : undefined, markSynced };
 }

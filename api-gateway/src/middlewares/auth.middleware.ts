@@ -3,6 +3,7 @@ import axios from 'axios';
 import {
   CachedSession,
   cacheSession,
+  errorBody,
   forgetUserSessions,
   getCachedSession,
   isRedisReady,
@@ -105,7 +106,7 @@ export async function authMiddleware(req: Request, res: Response, next: NextFunc
   if (!cookie) {
     return res.status(401).json({
       error: 'Unauthorized',
-      message: 'Please log in to access this resource',
+      ...errorBody(401, 'Please sign in to continue'),
     });
   }
 
@@ -124,7 +125,7 @@ export async function authMiddleware(req: Request, res: Response, next: NextFunc
       // Not a 401: the session may be fine, and a 401 would sign the user out
       return res.status(503).json({
         error: 'Service Unavailable',
-        message: 'Could not verify your session, please retry',
+        ...errorBody(503, 'Could not check your sign-in. Please try again.'),
       });
     }
 
@@ -142,7 +143,7 @@ export async function authMiddleware(req: Request, res: Response, next: NextFunc
     endSessionCheck({ source, result: 'invalid' });
     return res.status(401).json({
       error: 'Unauthorized',
-      message: 'Invalid or expired session',
+      ...errorBody(401, 'Your session has expired. Please sign in again.'),
     });
   }
 

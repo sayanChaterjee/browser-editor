@@ -10,10 +10,11 @@ interface Props {
   strikes: number;
   maxStrikes: number;
   saveFailed: boolean;
+  saveReason?: string;
 }
 
 /** Above the editor during a contest: what it is, the time left and the strikes. */
-export default function ContestBar({ title, timeLeft, lowTime, strikes, maxStrikes, saveFailed }: Props) {
+export default function ContestBar({ title, timeLeft, lowTime, strikes, maxStrikes, saveFailed, saveReason }: Props) {
   return (
     <div className="flex h-12 items-center justify-between border-b border-border bg-background px-4">
       <div className="flex min-w-0 items-center gap-2 text-sm">
@@ -25,7 +26,7 @@ export default function ContestBar({ title, timeLeft, lowTime, strikes, maxStrik
       </div>
       <div className="flex items-center gap-2">
         <span role="status" className="text-[13px]">
-          {saveFailed && <SaveFailed />}
+          {saveFailed && <SaveFailed reason={saveReason} />}
         </span>
         <span
           className={cn(

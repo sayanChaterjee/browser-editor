@@ -1,7 +1,7 @@
 import { Request } from 'express';
 import rateLimit, { ClientRateLimitInfo, MemoryStore, Options, Store } from 'express-rate-limit';
 import { RedisStore, RedisReply } from 'rate-limit-redis';
-import { isRedisReady } from '@ceditor/common';
+import { errorBody, isRedisReady } from '@ceditor/common';
 import redis from '../config/redis';
 import { config } from '../config';
 import logger from '../config/logger';
@@ -93,7 +93,9 @@ const rejectWith =
   (limiter: string): Options['handler'] =>
   (req, res, next, options) => {
     rateLimitRejections.inc({ limiter });
-    res.status(options.statusCode).send(options.message);
+    const seconds = Number(res.getHeader('Retry-After')) || 60;
+    const wait = seconds < 120 ? `${seconds} seconds` : `${Math.ceil(seconds / 60)} minutes`;
+    res.status(options.statusCode).json({ error: 'Too Many Requests', ...errorBody(429, `Too many requests. Try again in ${wait}.`) });
   };
 
 const common: Partial<Options> = {
@@ -104,7 +106,6 @@ const common: Partial<Options> = {
   // Keys come from clientIpMiddleware, not req.ip, so the X-Forwarded-For checks don't apply.
   keyGenerator: (req: Request) => req.clientIp ?? 'unknown',
   validate: { trustProxy: false, xForwardedForHeader: false },
-  message: { error: 'Too Many Requests', message: 'Rate limit exceeded, please slow down' },
 };
 
 // Backstop against floods, keyed by client IP. Generous on purpose: a contest on a campus puts

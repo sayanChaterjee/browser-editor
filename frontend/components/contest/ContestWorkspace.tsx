@@ -18,7 +18,7 @@ import { useContestSecurity } from "../../hooks/useContestSecurity";
 import { useContestActivity } from "../../hooks/useContestActivity";
 import { useEditorPersistence } from "../../hooks/useEditorPersistence";
 import { useStayOnPage } from "../../hooks/useStayOnPage";
-import { isTemporary } from "@/lib/api";
+import { isTemporary, reasonOf, sentence } from "@/lib/api";
 import type { Question } from "@/lib/contestApi";
 import { setUpContest, sleep, submitUntilStored } from "@/lib/contestSession";
 import type { Code } from "@/lib/projectsApi";
@@ -100,7 +100,7 @@ export default function ContestWorkspace({ contest, projectId: linkedProject, cl
   });
 
   // Local copy every 2 s and a full save to the server every 10 s
-  const { syncFailed } = useEditorPersistence({
+  const { syncFailed, syncReason } = useEditorPersistence({
     ...code,
     timeLeft,
     projectName,
@@ -140,7 +140,7 @@ export default function ContestWorkspace({ contest, projectId: linkedProject, cl
         } catch (err) {
           if (cancelled) return;
           if (attempt >= SETUP_ATTEMPTS || !isTemporary(err)) {
-            onFinished("failed", err instanceof Error ? err.message : "Could not start the contest");
+            onFinished("failed", reasonOf(err));
             return;
           }
           setSetupAttempt(attempt + 1);
@@ -172,8 +172,8 @@ export default function ContestWorkspace({ contest, projectId: linkedProject, cl
       await submitUntilStored(entry, () => setSubmitRetrying(true));
       onFinished(reason === "submitted" ? "submitted" : reason);
     } catch (err) {
-      const why = err instanceof Error ? err.message : "Submission failed";
-      onFinished("failed", `${why}. Your last saved code will be submitted for you within a few minutes of the contest's end.`);
+      const why = sentence(reasonOf(err));
+      onFinished("failed", `${why} Your last saved code will be submitted for you within a few minutes of the contest's end.`);
     } finally {
       setStarted(false);
       if (document.fullscreenElement) await document.exitFullscreen().catch(() => {});
@@ -236,6 +236,7 @@ export default function ContestWorkspace({ contest, projectId: linkedProject, cl
         strikes={strikeCount}
         maxStrikes={contest.maxStrikes}
         saveFailed={syncFailed}
+        saveReason={syncReason}
       />
 
       <Workbench

@@ -4,6 +4,8 @@ import assert from 'node:assert/strict';
 import { AddressInfo } from 'net';
 import express from 'express';
 import { codeRouter } from './code.route';
+import { errorHandler } from '@ceditor/common';
+import logger from '../config/logger';
 import { jsonBody, MAX_FILE_CHARS } from '../middlewares/body.middleware';
 import Project from '../models/project.model';
 import redis from '../config/redis';
@@ -20,6 +22,7 @@ async function api(method: string, path: string, body?: unknown) {
   const app = express();
   app.use(jsonBody);
   app.use(codeRouter);
+  app.use(errorHandler(logger));
   const server = app.listen(0);
   await new Promise((resolve) => server.once('listening', resolve));
   try {
