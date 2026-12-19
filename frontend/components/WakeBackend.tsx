@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { wakeServers } from "@/lib/userApi";
 
 /**
  * Asks the gateway to start any sleeping backend services (Render's free tier sleeps them when
@@ -9,9 +10,7 @@ import { useEffect } from "react";
  */
 export function useWakeBackend() {
   useEffect(() => {
-    fetch("/api/wake", { cache: "no-store" }).catch(() => {
-      // Best effort: the real requests still work, just slower
-    });
+    wakeServers();
   }, []);
 }
 

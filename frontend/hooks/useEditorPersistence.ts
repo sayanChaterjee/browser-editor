@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { saveLocalProject } from "../lib/indexedDB";
+import { saveProject } from "../lib/projectsApi";
 
 interface PersistenceProps {
     html: string;
@@ -52,18 +53,7 @@ export function useEditorPersistence(props: PersistenceProps) {
         if (isLoading || !projectId || !projectName) return;
 
         try {
-            const res = await fetch(
-                `/api/v1/code/save`,
-                {
-                    method: "POST",
-                    headers: {
-                        "Content-Type": "application/json",
-                    },
-                    credentials: 'include',
-                    body: JSON.stringify({ name: projectName, html, css, js, timeLeft }),
-                }
-            );
-            if (!res.ok) throw new Error(`Server answered ${res.status}`);
+            await saveProject({ name: projectName, html, css, js, timeLeft });
             setSyncFailed(false);
         } catch (error) {
             console.error("Auto-sync failed", error);

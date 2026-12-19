@@ -11,11 +11,11 @@ export default tseslint.config(
     files: ['**/*.ts'],
     languageOptions: { globals: globals.node },
     rules: {
-      // The services use `any` heavily; tightened to an error in a later session.
-      '@typescript-eslint/no-explicit-any': 'warn',
       // CommonJS services read their own package.json with require().
       '@typescript-eslint/no-require-imports': 'off',
       '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_', caughtErrors: 'none' }],
     },
   },
+  // Tests stand in for things they only use a part of
+  { files: ['**/*.test.ts'], rules: { '@typescript-eslint/no-explicit-any': 'off' } },
 );

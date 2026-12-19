@@ -5,6 +5,12 @@ export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs))
 }
 
+/** 75 -> "1m 15s" */
+export function duration(seconds: number): string {
+  const [h, m, s] = [Math.floor(seconds / 3600), Math.floor((seconds % 3600) / 60), seconds % 60];
+  return h ? `${h}h ${m}m ${s}s` : m ? `${m}m ${s}s` : `${s}s`;
+}
+
 /** "just now", "5 min ago", "3 h ago", "2 d ago", then the date. */
 export function timeAgo(date: string | Date): string {
   const seconds = Math.round((Date.now() - new Date(date).getTime()) / 1000);

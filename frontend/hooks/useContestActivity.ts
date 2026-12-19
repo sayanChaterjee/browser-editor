@@ -1,6 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useRef } from "react";
+import { beaconActivity, reportActivity, type ActivityReport } from "@/lib/contestApi";
+import type { Code } from "@/lib/projectsApi";
 
 // Matches HEARTBEAT_SECONDS in contest-service (domain/activity.ts)
 const HEARTBEAT_MS = 15_000;
@@ -9,18 +11,7 @@ const SNAPSHOT_EVERY_MS = 60_000;
 // A beacon (window closing) carries at most ~64 KB; a bigger snapshot stays behind
 const BEACON_SNAPSHOT_MAX = 50_000;
 
-interface Code {
-  html: string;
-  css: string;
-  js: string;
-}
-
-interface Counters {
-  typedChars: number;
-  pastedChars: number;
-  pasteCount: number;
-  largestPaste: number;
-}
+type Counters = Pick<ActivityReport, "typedChars" | "pastedChars" | "pasteCount" | "largestPaste">;
 
 const empty = (): Counters => ({ typedChars: 0, pastedChars: 0, pasteCount: 0, largestPaste: 0 });
 
@@ -50,10 +41,9 @@ export function useContestActivity({ contestStarted, projectId, code }: Props) {
   // The last snapshot the server has, and when it was sent
   const lastSnapshot = useRef<{ code: Code; at: number } | null>(null);
 
-  type Report = Counters & { startChars?: number; codeChars: number; snapshot?: Code };
-  const body = useCallback((forceSnapshot = false): Report => {
+  const body = useCallback((forceSnapshot = false): ActivityReport => {
     const now = codeRef.current;
-    const report: Report = { ...pending.current, codeChars: sizeOf(now) };
+    const report: ActivityReport = { ...pending.current, codeChars: sizeOf(now) };
     if (!startSent.current) report.startChars = sizeOf(now);
     const due = !lastSnapshot.current || Date.now() - lastSnapshot.current.at >= SNAPSHOT_EVERY_MS;
     if ((due || forceSnapshot) && !same(lastSnapshot.current?.code ?? null, now)) report.snapshot = now;
@@ -66,13 +56,7 @@ export function useContestActivity({ contestStarted, projectId, code }: Props) {
     const sent = body(final);
     pending.current = empty();
     try {
-      const res = await fetch(`/api/v1/contest/activity/${projectId}`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        credentials: "include",
-        body: JSON.stringify(sent),
-      });
-      if (!res.ok) throw new Error(`activity ${res.status}`);
+      await reportActivity(projectId, sent);
       startSent.current = true;
       if (sent.snapshot) lastSnapshot.current = { code: sent.snapshot, at: Date.now() };
     } catch {
@@ -90,10 +74,7 @@ export function useContestActivity({ contestStarted, projectId, code }: Props) {
     if (!projectId) return;
     const report = body(true);
     if (report.snapshot && sizeOf(report.snapshot) > BEACON_SNAPSHOT_MAX) delete report.snapshot;
-    navigator.sendBeacon(
-      `/api/v1/contest/activity/${projectId}`,
-      new Blob([JSON.stringify(report)], { type: "application/json" }),
-    );
+    beaconActivity(projectId, report);
     pending.current = empty();
   }, [projectId, body]);
 

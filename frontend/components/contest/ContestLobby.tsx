@@ -8,37 +8,17 @@ import { Badge } from "../ui/badge";
 import { buttonVariants } from "../ui/button";
 import { Spinner } from "../ui/spinner";
 import { cn } from "@/lib/utils";
-
-interface ContestRow {
-  _id: string;
-  title: string;
-  startTime: string;
-  endTime: string;
-  phase: "upcoming" | "live" | "ended";
-  joined: boolean;
-  submitted: boolean;
-  judging: boolean;
-  resultsPublished: boolean;
-}
-
-interface Lists {
-  live: ContestRow[];
-  upcoming: ContestRow[];
-  past: ContestRow[];
-  judging: ContestRow[];
-}
+import { fetchContests, type ContestLists, type ContestRow } from "@/lib/contestApi";
 
 /** Every published contest: live now, coming up, and past ones with how you did. */
 export default function ContestLobby() {
-  const [lists, setLists] = useState<Lists | null>(null);
+  const [lists, setLists] = useState<ContestLists | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     const load = async () => {
       try {
-        const res = await fetch("/api/v1/contest/list", { credentials: "include" });
-        if (!res.ok) throw new Error(`Could not load contests (${res.status})`);
-        setLists(await res.json());
+        setLists(await fetchContests());
       } catch (err) {
         setError(err instanceof Error ? err.message : "Could not load contests");
       }

@@ -2,8 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { Spinner } from "../ui/spinner";
-import { duration, fetchResults, type Results } from "@/lib/gradingApi";
-import { cn } from "@/lib/utils";
+import { fetchResults, type Results } from "@/lib/gradingApi";
+import { cn, duration } from "@/lib/utils";
 
 /** A contest's published results: your own marks and comments, then the leaderboard. */
 export default function ContestResults({ contestId }: { contestId: string }) {

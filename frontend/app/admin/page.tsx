@@ -7,22 +7,24 @@ import {
   Submission, 
   fetchAllUsers, 
   fetchUserProjectsAdmin, 
-  fetchUserSubmissionsAdmin,
-  setUserBanned,
-  setUserRole
+  fetchUserSubmissionsAdmin
 } from '@/lib/adminApi';
+import { ApiError } from '@/lib/api';
+import { fetchProfile } from '@/lib/userApi';
+import UserActivityList from '@/components/admin/UserActivityList';
+import UserHeader from '@/components/admin/UserHeader';
 import UserList from '@/components/admin/UserList';
 import PreviewPanel from '@/components/admin/PreviewPanel';
 import SubmissionSignals from '@/components/admin/SubmissionSignals';
 import ContestReplay from '@/components/admin/ContestReplay';
 import ContestManager from '@/components/admin/ContestManager';
 import { useRouter } from 'next/navigation';
-import { ArrowLeft, Ban, Clock, Crown, Lock, MousePointerClick, ShieldCheck, ShieldMinus, ShieldPlus, TriangleAlert, Users, X, XCircle } from 'lucide-react';
+import { ArrowLeft, Lock, MousePointerClick, Users, X, XCircle } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Logo } from '@/components/ui/logo';
 import { Spinner } from '@/components/ui/spinner';
-import { cn, timeAgo } from '@/lib/utils';
+import { cn } from '@/lib/utils';
 
 export default function AdminDashboard() {
   const router = useRouter();
@@ -39,62 +41,25 @@ export default function AdminDashboard() {
   const [dataLoading, setDataLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [isAuthorized, setIsAuthorized] = useState<boolean | null>(null);
-  const [moderating, setModerating] = useState(false);
-  const [moderationError, setModerationError] = useState<string | null>(null);
   const [myId, setMyId] = useState<string | null>(null);
   // The submission whose replay is open (closes by itself when another item is selected)
   const [replayOf, setReplayOf] = useState<string | null>(null);
-
-  const toggleAdmin = async () => {
-    if (!selectedUser) return;
-    const role = selectedUser.role === 'admin' ? 'user' : 'admin';
-    const question = role === 'admin'
-      ? `Make ${selectedUser.name} an admin? They can manage users and contests from their next request.`
-      : `Remove ${selectedUser.name}'s admin rights?`;
-    if (!window.confirm(question)) return;
-    setModerating(true);
-    setModerationError(null);
-    try {
-      const updated = await setUserRole(selectedUser._id, role);
-      setSelectedUser(updated);
-      setUsers((prev) => prev.map((u) => (u._id === updated._id ? updated : u)));
-    } catch (err) {
-      setModerationError(err instanceof Error ? err.message : 'Role change failed');
-    } finally {
-      setModerating(false);
-    }
-  };
-
-  const toggleBan = async () => {
-    if (!selectedUser) return;
-    const ban = !selectedUser.banned;
-    if (ban && !window.confirm(`Ban ${selectedUser.name}? They are signed out immediately and can't sign in again until unbanned.`)) return;
-    setModerating(true);
-    setModerationError(null);
-    try {
-      const updated = await setUserBanned(selectedUser._id, ban);
-      setSelectedUser(updated);
-      setUsers((prev) => prev.map((u) => (u._id === updated._id ? updated : u)));
-    } catch (err) {
-      setModerationError(err instanceof Error ? err.message : 'Moderation failed');
-    } finally {
-      setModerating(false);
-    }
-  };
 
   // Initial fetch of all users and check authorization
   useEffect(() => {
     const init = async () => {
       try {
         // Fetch current user profile to check isAdmin flag
-        const profileRes = await fetch('/api/v1/user/profile', { credentials: 'include' });
-        if (!profileRes.ok) {
-           router.push('/login');
-           return;
+        const profile = await fetchProfile().catch((err) => {
+          if (err instanceof ApiError) return null;
+          throw err;
+        });
+        if (!profile) {
+          router.push('/login');
+          return;
         }
-        const profile = await profileRes.json();
-        
-        setMyId(profile.id);
+
+        setMyId(profile.id ?? null);
         if (!profile.isAdmin) {
           setIsAuthorized(false);
           setLoading(false);
@@ -177,8 +142,6 @@ export default function AdminDashboard() {
     );
   }
 
-  const strikes = selectedActivity?.warningCount || 0;
-
   return (
     <div className="flex h-screen overflow-hidden bg-background text-foreground">
       {/* Sidebar: users and contests */}
@@ -213,7 +176,7 @@ export default function AdminDashboard() {
             <UserList 
               users={users}
               selectedUserId={selectedUser?._id || null}
-              onSelectUser={(user) => { setSelectedUser(user); setModerationError(null); }}
+              onSelectUser={setSelectedUser}
               searchQuery={searchQuery}
               onSearchChange={setSearchQuery}
             />
@@ -229,130 +192,25 @@ export default function AdminDashboard() {
           <ContestManager users={users} />
         ) : selectedUser ? (
           <div className="flex flex-1 flex-col overflow-hidden">
-            <header className="flex h-16 shrink-0 items-center justify-between gap-6 border-b border-border px-6">
-              <div className="flex min-w-0 items-center gap-3">
-                <div className="flex size-9 shrink-0 items-center justify-center rounded-full border border-border-strong bg-secondary text-sm font-medium">
-                  {selectedUser.name[0]?.toUpperCase()}
-                </div>
-                <div className="min-w-0">
-                  <h2 className="flex items-center gap-2 truncate text-sm font-medium text-foreground">
-                    {selectedUser.name}
-                    {selectedUser.isOwner ? (
-                      <Badge tone="info" title="Set in ADMIN_EMAILS: always an admin"><Crown className="size-3" /> Owner</Badge>
-                    ) : selectedUser.role === 'admin' && <Badge tone="info">Admin</Badge>}
-                    {selectedUser.banned && <Badge tone="danger">Banned</Badge>}
-                  </h2>
-                  <p className="truncate font-mono text-[12px] text-muted-foreground">{selectedUser.email}</p>
-                </div>
-              </div>
-
-              <div className="flex shrink-0 items-center gap-6">
-                <div className="text-right">
-                  <p className="text-[11px] uppercase tracking-wider text-subtle-foreground">Strikes</p>
-                  <p className={cn(
-                    'text-sm font-medium tabular-nums',
-                    !selectedActivity ? 'text-subtle-foreground' : strikes >= 3 ? 'text-destructive' : strikes > 0 ? 'text-warning' : 'text-foreground',
-                  )}>
-                    {selectedActivity ? strikes : '-'}
-                  </p>
-                </div>
-                <div className="text-right">
-                  <p className="text-[11px] uppercase tracking-wider text-subtle-foreground">Joined</p>
-                  <p className="text-sm font-medium text-foreground">{new Date(selectedUser.createdAt).toLocaleDateString()}</p>
-                </div>
-                <div className="flex flex-col items-end">
-                  <div className="flex gap-2">
-                    {/* Owners keep their role; nobody changes their own */}
-                    {!selectedUser.isOwner && selectedUser._id !== myId && (
-                      <Button size="sm" variant="secondary" onClick={toggleAdmin} disabled={moderating}>
-                        {selectedUser.role === 'admin' ? <><ShieldMinus /> Remove admin</> : <><ShieldPlus /> Make admin</>}
-                      </Button>
-                    )}
-                    <Button
-                      size="sm"
-                      variant={selectedUser.banned ? 'secondary' : 'danger-outline'}
-                      onClick={toggleBan}
-                      disabled={moderating}
-                    >
-                      {moderating ? <Spinner /> : selectedUser.banned ? <><ShieldCheck /> Unban</> : <><Ban /> Ban</>}
-                    </Button>
-                  </div>
-                  {moderationError && (
-                    <span className="mt-1 max-w-[200px] text-right text-[11px] text-destructive">{moderationError}</span>
-                  )}
-                </div>
-              </div>
-            </header>
+            <UserHeader
+              key={selectedUser._id}
+              user={selectedUser}
+              myId={myId}
+              strikes={selectedActivity ? selectedActivity.warningCount || 0 : null}
+              onChanged={(updated) => {
+                setSelectedUser((current) => (current?._id === updated._id ? updated : current));
+                setUsers((prev) => prev.map((u) => (u._id === updated._id ? updated : u)));
+              }}
+            />
 
             <div className="flex min-h-0 flex-1 overflow-hidden">
-              {/* Projects and submissions */}
-              <div className="flex w-72 shrink-0 flex-col overflow-hidden border-r border-border">
-                <div className="flex-1 overflow-y-auto p-2">
-                  <h3 className="px-2 pb-2 pt-1 text-[11px] font-medium uppercase tracking-wider text-subtle-foreground">Projects</h3>
-                  {dataLoading ? (
-                    <div className="flex justify-center p-4"><Spinner /></div>
-                  ) : projects.length === 0 ? (
-                    <p className="px-2 pb-2 text-[13px] text-subtle-foreground">No projects</p>
-                  ) : (
-                    projects.map((p) => (
-                      <button
-                        key={p._id}
-                        onClick={() => setSelectedActivity(p)}
-                        className={cn(
-                          'mb-0.5 w-full rounded-md px-3 py-2 text-left transition-colors',
-                          selectedActivity?._id === p._id ? 'bg-secondary' : 'hover:bg-muted',
-                        )}
-                      >
-                        <div className="truncate text-[13px] font-medium text-foreground">{p.name}</div>
-                        <div className="text-[12px] text-muted-foreground">Updated {timeAgo(p.updatedAt)}</div>
-                      </button>
-                    ))
-                  )}
-
-                  <h3 className="px-2 pb-2 pt-5 text-[11px] font-medium uppercase tracking-wider text-subtle-foreground">Submissions</h3>
-                  {!dataLoading && submissions.length === 0 && (
-                    <p className="px-2 text-[13px] text-subtle-foreground">No submissions</p>
-                  )}
-                  {submissions.map((s) => {
-                    const timeElapsedSeconds = s.timeTaken || 0;
-                    const hours = Math.floor(timeElapsedSeconds / 3600);
-                    const minutes = Math.floor((timeElapsedSeconds % 3600) / 60);
-                    const seconds = timeElapsedSeconds % 60;
-                    const formattedTime = hours > 0 ? `${hours}h ${minutes}m` : minutes > 0 ? `${minutes}m ${seconds}s` : `${seconds}s`;
-
-                    return (
-                      <button
-                        key={s._id}
-                        onClick={() => setSelectedActivity(s)}
-                        className={cn(
-                          'mb-0.5 w-full rounded-md px-3 py-2 text-left transition-colors',
-                          selectedActivity?._id === s._id ? 'bg-secondary' : 'hover:bg-muted',
-                        )}
-                      >
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="truncate font-mono text-[12px] text-foreground">#{s._id.slice(-6)}</span>
-                          <span className="flex items-center gap-1">
-                            {(s.flags?.length ?? 0) > 0 && (
-                              <Badge tone="warning" title={`Flagged for review: ${s.flags!.join(', ')}`}>
-                                <TriangleAlert className="size-3" />{s.flags!.length}
-                              </Badge>
-                            )}
-                            {s.disqualified ? (
-                              <Badge tone="danger" title="The user is banned">Disqualified</Badge>
-                            ) : (
-                              <Badge title={s.auto ? 'Submitted by the server from the last saved code' : undefined}>{s.auto ? 'Auto' : 'Final'}</Badge>
-                            )}
-                          </span>
-                        </div>
-                        <div className="mt-0.5 flex items-center justify-between text-[12px] text-muted-foreground">
-                          <span className="flex items-center gap-1"><Clock className="size-3" /> {formattedTime}</span>
-                          <span>{new Date(s.createdAt).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</span>
-                        </div>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
+              <UserActivityList
+                projects={projects}
+                submissions={submissions}
+                loading={dataLoading}
+                selectedId={selectedActivity?._id}
+                onSelect={setSelectedActivity}
+              />
 
               {/* Preview */}
               <div className="relative flex min-w-0 flex-1 flex-col">

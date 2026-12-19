@@ -15,7 +15,17 @@ import { z } from 'zod';
 const users = async () => (await getAuth().$context).internalAdapter;
 
 // Response shape the frontend expects (`_id` kept for the admin UI)
-const toUserResponse = (user: any) => ({
+interface StoredUser {
+  id: string;
+  name: string;
+  email: string;
+  createdAt: Date;
+  image?: string | null;
+  warningCount?: number;
+  banned?: boolean;
+  role?: string;
+}
+const toUserResponse = (user: StoredUser) => ({
   _id: user.id,
   id: user.id,
   name: user.name,
@@ -32,9 +42,9 @@ const toUserResponse = (user: any) => ({
 const userRouter = Router();
 userRouter.use(requireUser);
 
-userRouter.get('/profile', async (req: Request, res: Response): Promise<any> => {
+userRouter.get('/profile', async (req: Request, res: Response) => {
   const user = await (await users()).findUserById(req.userContext!.id);
-  if (!user) return res.status(404).json({ message: 'User not found' });
+  if (!user) return void res.status(404).json({ message: 'User not found' });
   res.json({ ...toUserResponse(user), isAdmin: req.userContext!.isAdmin });
 });
 
@@ -44,12 +54,12 @@ userRouter.get('/all', requireAdmin, async (req: Request, res: Response) => {
   res.json(all.map(toUserResponse));
 });
 
-userRouter.post('/warning/:userId', requireAdmin, async (req: Request, res: Response): Promise<any> => {
+userRouter.post('/warning/:userId', requireAdmin, async (req: Request, res: Response) => {
   const adapter = await users();
   const user = await adapter.findUserById(req.params.userId);
-  if (!user) return res.status(404).json({ message: 'User not found' });
+  if (!user) return void res.status(404).json({ message: 'User not found' });
 
-  const updated = await adapter.updateUser(user.id, { warningCount: ((user as any).warningCount ?? 0) + 1 });
+  const updated = await adapter.updateUser(user.id, { warningCount: ((user as StoredUser).warningCount ?? 0) + 1 });
   logger.info(`Warning count for user ${user.id}: ${updated.warningCount}`);
   res.json({ warningCount: updated.warningCount });
 });
@@ -74,12 +84,12 @@ async function setBanned(userId: string, banned: boolean, saveEvent: (session: C
  * clears them from the gateway's session cache, so their next request is rejected. The
  * user.banned.v1 event (contest-service disqualifies submissions) commits with the flag.
  */
-userRouter.post('/admin/:userId/ban', requireAdmin, async (req: Request, res: Response): Promise<any> => {
+userRouter.post('/admin/:userId/ban', requireAdmin, async (req: Request, res: Response) => {
   const adapter = await users();
   const user = await adapter.findUserById(req.params.userId);
-  if (!user) return res.status(404).json({ message: 'User not found' });
+  if (!user) return void res.status(404).json({ message: 'User not found' });
   if (isOwner(user.email) || (user as { role?: string }).role === 'admin') {
-    return res.status(400).json({ message: 'Admins cannot be banned' });
+    return void res.status(400).json({ message: 'Admins cannot be banned' });
   }
 
   await setBanned(user.id, true, (session) =>
@@ -91,19 +101,19 @@ userRouter.post('/admin/:userId/ban', requireAdmin, async (req: Request, res: Re
   await adapter.deleteUserSessions(user.id);
   try {
     await forgetUserSessions(redis, user.id);
-  } catch (err: any) {
+  } catch (err) {
     // The gateway reads the same Redis, so while it's down it can't serve cached sessions either
-    logger.warn(`Could not clear cached sessions for ${user.id}: ${err.message}`);
+    logger.warn(`Could not clear cached sessions for ${user.id}: ${(err as Error).message}`);
   }
 
   logger.info(`User ${user.id} banned by ${req.userContext!.email}`);
   res.json({ ...toUserResponse(user), banned: true });
 });
 
-userRouter.post('/admin/:userId/unban', requireAdmin, async (req: Request, res: Response): Promise<any> => {
+userRouter.post('/admin/:userId/unban', requireAdmin, async (req: Request, res: Response) => {
   const adapter = await users();
   const user = await adapter.findUserById(req.params.userId);
-  if (!user) return res.status(404).json({ message: 'User not found' });
+  if (!user) return void res.status(404).json({ message: 'User not found' });
 
   await setBanned(user.id, false, (session) =>
     publishUserEvent('user.unbanned.v1', {

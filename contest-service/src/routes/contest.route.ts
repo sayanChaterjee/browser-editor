@@ -74,11 +74,11 @@ contestRouter.put('/:id/project', forContest(async (id, req) => {
 }));
 
 // GET /contest/active - The contest live now, without the question (participants get it from /question)
-contestRouter.get('/active', async (req: Request, res: Response): Promise<any> => {
+contestRouter.get('/active', async (req: Request, res: Response) => {
     try {
         const activeContest = await liveContest();
         if (!activeContest) {
-            return res.status(404).json({ message: 'No active contest' });
+            return void res.status(404).json({ message: 'No active contest' });
         }
         res.json(summary(activeContest));
     } catch (error) {
@@ -88,7 +88,7 @@ contestRouter.get('/active', async (req: Request, res: Response): Promise<any> =
 });
 
 // GET /contest/all - Get all contests (Admin)
-contestRouter.get('/all', requireAdmin, async (req: Request, res: Response): Promise<any> => {
+contestRouter.get('/all', requireAdmin, async (req: Request, res: Response) => {
     try {
         const contests = await Contest.find().sort({ createdAt: -1 });
         res.json(contests);
@@ -163,7 +163,7 @@ contestRouter.put('/:id/judging/:submissionId', forContest((id, req) =>
     saveScore(id, String(req.params.submissionId), req.userContext!, parseBody(scoreSchema, req))));
 
 // POST /contest - Create a new contest (Admin)
-contestRouter.post('/', requireAdmin, async (req: Request, res: Response): Promise<any> => {
+contestRouter.post('/', requireAdmin, async (req: Request, res: Response) => {
     try {
         const data = createContestSchema.parse(req.body);
         const newContest = await Contest.create({
@@ -183,14 +183,14 @@ contestRouter.post('/', requireAdmin, async (req: Request, res: Response): Promi
     } catch (error) {
         logger.error('[POST /api/v1/contest] Error:', error);
         if (error instanceof z.ZodError) {
-            return res.status(400).json({ message: error.errors[0].message, errors: error.errors });
+            return void res.status(400).json({ message: error.errors[0].message, errors: error.errors });
         }
         res.status(500).json({ message: 'Server error' });
     }
 });
 
 // PATCH /contest/:id/status - Update contest status (Admin)
-contestRouter.patch('/:id/status', requireAdmin, async (req: Request, res: Response): Promise<any> => {
+contestRouter.patch('/:id/status', requireAdmin, async (req: Request, res: Response) => {
     try {
         const { id } = req.params;
         const { status } = updateStatusSchema.parse(req.body);
@@ -202,33 +202,33 @@ contestRouter.patch('/:id/status', requireAdmin, async (req: Request, res: Respo
         );
 
         if (!contest) {
-            return res.status(404).json({ message: 'Contest not found' });
+            return void res.status(404).json({ message: 'Contest not found' });
         }
 
         res.json(contest);
     } catch (error) {
         logger.error(`[PATCH /api/v1/contest/${req.params.id}/status] Error:`, error);
         if (error instanceof z.ZodError) {
-            return res.status(400).json({ message: error.errors[0].message, errors: error.errors });
+            return void res.status(400).json({ message: error.errors[0].message, errors: error.errors });
         }
         res.status(500).json({ message: 'Server error' });
     }
 });
 
 // PUT /contest/:id - Update contest details (Admin)
-contestRouter.put('/:id', requireAdmin, async (req: Request, res: Response): Promise<any> => {
+contestRouter.put('/:id', requireAdmin, async (req: Request, res: Response) => {
     try {
         const { id } = req.params;
         const data = createContestSchema.parse(req.body);
 
         const current = await Contest.findById(id);
         if (!current) {
-            return res.status(404).json({ message: 'Contest not found' });
+            return void res.status(404).json({ message: 'Contest not found' });
         }
         // Everyone plays by the limit they started with
         const started = ['live', 'ended'].includes(phaseOf(current));
         if (started && data.maxStrikes !== undefined && data.maxStrikes !== current.maxStrikes) {
-            return res.status(409).json({ message: 'The strike limit can\'t change once the contest has started' });
+            return void res.status(409).json({ message: 'The strike limit can\'t change once the contest has started' });
         }
 
         const contest = await Contest.findByIdAndUpdate(
@@ -251,14 +251,14 @@ contestRouter.put('/:id', requireAdmin, async (req: Request, res: Response): Pro
         );
 
         if (!contest) {
-            return res.status(404).json({ message: 'Contest not found' });
+            return void res.status(404).json({ message: 'Contest not found' });
         }
 
         res.json(contest);
     } catch (error) {
         logger.error(`[PUT /api/v1/contest/${req.params.id}] Error:`, error);
         if (error instanceof z.ZodError) {
-            return res.status(400).json({ message: error.errors[0].message, errors: error.errors });
+            return void res.status(400).json({ message: error.errors[0].message, errors: error.errors });
         }
         res.status(500).json({ message: 'Server error' });
     }

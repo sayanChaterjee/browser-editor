@@ -1,5 +1,6 @@
 import { Application, NextFunction, Request, Response } from 'express';
 import { createProxyMiddleware, Options } from 'http-proxy-middleware';
+import { Socket } from 'net';
 import CircuitBreaker from 'opossum';
 import { config } from './index';
 import logger from './logger';
@@ -50,7 +51,7 @@ class ServiceProxy {
   // Map to store circuit breakers for each service
   private static breakers: Map<string, CircuitBreaker> = new Map();
 
-  private static createProxyOptions(service: ServiceConfig): Options {
+  private static createProxyOptions(service: ServiceConfig): Options<Request, Response> {
     return {
       target: service.url,
       changeOrigin: true,
@@ -62,7 +63,7 @@ class ServiceProxy {
       preserveHeaderKeyCase: true,
       on: {
         error: ServiceProxy.handleProxyError,
-        proxyReq: (proxyReq, req: any) => {
+        proxyReq: (proxyReq, req) => {
           // 1. Header Hydration: Strip Authorization, attach the user token and correlation ID
           proxyReq.removeHeader('Authorization');
 
@@ -98,7 +99,7 @@ class ServiceProxy {
             proxyReq.setHeader('cookie', req.headers.cookie);
           }
         },
-        proxyRes: (proxyRes, req: any, res: any) => {
+        proxyRes: (proxyRes, _req, res) => {
           // Already answered (the breaker gave up waiting): nothing left to add headers to
           if (res.headersSent) return;
           // CRITICAL: Forward Set-Cookie headers from auth service to client
@@ -112,8 +113,10 @@ class ServiceProxy {
     };
   }
 
-  private static handleProxyError(err: Error, req: any, res: any): void {
+  private static handleProxyError(err: Error, req: Request, res: Response | Socket): void {
     logger.error(`Proxy error for ${req.path}:`, err);
+    // A bare socket is a WebSocket upgrade, which the services don't offer
+    if (res instanceof Socket) return void res.destroy();
     // Tells the circuit breaker this request failed, although it gets a (503) response
     res.locals.upstreamError = err;
 

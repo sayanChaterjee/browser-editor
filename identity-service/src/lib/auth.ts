@@ -9,6 +9,8 @@ import { isOwner } from "./roles";
 import { lockoutAfterSignIn, lockoutBeforeSignIn } from "./loginLockout";
 import { ipAddress, rateLimit } from "./rateLimit";
 
+// Better Auth's own type depends on every option below, and the hooks refer back to the instance
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
 let authInstance: any = null;
 
 export function getAuth() {

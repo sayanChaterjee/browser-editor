@@ -4,26 +4,17 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, CalendarClock } from "lucide-react";
 import { Countdown } from "./Countdown";
-
-interface Row {
-  _id: string;
-  title: string;
-  startTime: string;
-  endTime: string;
-  joined: boolean;
-  submitted: boolean;
-}
+import { fetchContests, type ContestRow } from "@/lib/contestApi";
 
 /** For signed-in visitors of the landing page: the contest live now, or the next one. */
 export default function NextContest() {
-  const [contest, setContest] = useState<{ row: Row; live: boolean } | null>(null);
+  const [contest, setContest] = useState<{ row: ContestRow; live: boolean } | null>(null);
 
   useEffect(() => {
-    fetch("/api/v1/contest/list", { credentials: "include" })
-      .then((res) => (res.ok ? res.json() : null))
-      .then((lists: { live: Row[]; upcoming: Row[] } | null) => {
-        const live = lists?.live.find((c) => !c.submitted);
-        const next = live ?? lists?.upcoming[0];
+    fetchContests()
+      .then((lists) => {
+        const live = lists.live.find((c) => !c.submitted);
+        const next = live ?? lists.upcoming[0];
         if (next) setContest({ row: next, live: !!live });
       })
       .catch(() => {});

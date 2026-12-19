@@ -36,8 +36,8 @@ async function fromCache(cookie: string): Promise<CachedSession | null> {
         const session = await getCachedSession(redis, cookie);
         sessionCacheLookups.inc({ result: session ? 'hit' : 'miss' });
         return session;
-    } catch (err: any) {
-        logger.warn(`Session cache read failed: ${err.message}`);
+    } catch (err) {
+        logger.warn(`Session cache read failed: ${(err as Error).message}`);
         return fromFallback(cookie);
     }
 }
@@ -65,12 +65,12 @@ async function fromIdentity(req: Request, res?: Response): Promise<ValidatedSess
             },
             timeout: 3000,
         });
-    } catch (err: any) {
+    } catch (err) {
         // Only a clear "no" means signed out. Anything else says nothing about the session, and a
         // 401 would sign the user out: 429, 5xx, and 403, which is identity-service refusing this
         // gateway (INTERNAL_GATEWAY_SECRET differs), not the user
-        if (err.response?.status === 401) return null;
-        throw new IdentityUnavailableError(err.message);
+        if (axios.isAxiosError(err) && err.response?.status === 401) return null;
+        throw new IdentityUnavailableError((err as Error).message);
     }
 
     // Pass refreshed cookies (extended session expiry) back to the browser
@@ -119,9 +119,9 @@ export async function authMiddleware(req: Request, res: Response, next: NextFunc
         let validated: ValidatedSession | null;
         try {
             validated = await fromIdentity(req, res);
-        } catch (err: any) {
+        } catch (err) {
             endSessionCheck({ source, result: 'error' });
-            logger.error(`Session verification failed via ${config.IDENTITY_SERVICE_URL}: ${err.message}`);
+            logger.error(`Session verification failed via ${config.IDENTITY_SERVICE_URL}: ${(err as Error).message}`);
             // Not a 401: the session may be fine, and a 401 would sign the user out
             return res.status(503).json({
                 error: 'Service Unavailable',
@@ -132,7 +132,7 @@ export async function authMiddleware(req: Request, res: Response, next: NextFunc
         session = validated?.session ?? null;
         if (validated && isRedisReady(redis)) {
             cacheSession(redis, cookie, validated.session, validated.expiresAt)
-                .catch((err) => logger.warn(`Session cache write failed: ${err.message}`));
+                .catch((err) => logger.warn(`Session cache write failed: ${(err as Error).message}`));
         } else if (validated) {
             rememberInMemory(cookie, validated.session, validated.expiresAt);
         }
@@ -175,8 +175,8 @@ export async function sessionCacheInvalidation(req: Request, res: Response, next
     try {
         const userId = (await getCachedSession(redis, cookie))?.userId ?? (await fromIdentity(req))?.session.userId;
         if (userId) await forgetUserSessions(redis, userId);
-    } catch (err: any) {
-        logger.warn(`Session cache invalidation failed for ${req.path}: ${err.message}`);
+    } catch (err) {
+        logger.warn(`Session cache invalidation failed for ${req.path}: ${(err as Error).message}`);
     }
     next();
 }

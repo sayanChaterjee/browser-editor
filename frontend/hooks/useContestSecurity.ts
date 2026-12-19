@@ -3,6 +3,7 @@
 import { useState, useRef, useEffect } from "react";
 import { isFromOwnFrame } from "@/lib/utils";
 import { releaseEscape } from "@/lib/keyboardLock";
+import { recordStrike } from "@/lib/contestApi";
 
 // Out of full screen this long is a strike. Escape leaves it in most browsers, and closes the
 // editor's own pop-ups too, so it happens by accident
@@ -61,13 +62,7 @@ export function useContestSecurity({
     const persistWarning = async (): Promise<number | null> => {
         if (!userId || !projectId) return null;
         try {
-            const res = await fetch(`/api/v1/contest/strikes/${projectId}`, {
-                method: 'POST',
-                credentials: 'include',
-                keepalive: true, // also when the strike is for leaving the page
-            });
-            if (!res.ok) return null;
-            const { warningCount } = await res.json();
+            const { warningCount } = await recordStrike(projectId);
             return typeof warningCount === 'number' ? warningCount : null;
         } catch (err) {
             console.error('Failed to persist warning:', err);

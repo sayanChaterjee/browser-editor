@@ -67,13 +67,11 @@ export default function LoginPage() {
       const { signIn } = await import("../../../lib/auth-client");
       
       const generatedEmail = `${username}@local.host`;
-      console.log("Attempting login with:", username);
       const result = await signIn.email({
         email: generatedEmail,
         password,
       });
 
-      console.log("Login result:", result);
 
       if (result?.error) {
         console.error("Login error:", result.error);
@@ -83,7 +81,6 @@ export default function LoginPage() {
       }
 
       if (result?.data) {
-        console.log("Login successful, redirecting...");
         window.dispatchEvent(new Event("authChange"));
         
         await new Promise(resolve => setTimeout(resolve, 100));

@@ -79,6 +79,11 @@ forwards each call to the API gateway (`NEXT_PUBLIC_API_URL`):
   "Welcome" project is created asynchronously by the backend, so for accounts under 5 minutes
   old an empty project list is re-checked for up to a minute before the user is asked to create
   a project. That covers a backend service waking up on Render's free tier.
+- **Layers:** `components/` and `app/` draw the pages, `hooks/` hold their state, and `lib/` has the
+  logic without React. Server calls go through `lib/api.ts`, one module per area (`projectsApi`,
+  `contestApi`, `gradingApi`, `adminApi`, `userApi`); components don't call `fetch`.
+- **Tests** (`npm test`, Vitest) sit next to what they test and use a stand-in backend
+  (`test/server.ts`).
 - **Editing area:** `components/editor/Workbench.tsx` (files, editor, console, preview) is
   shared by `PracticeWorkspace` and `components/contest/ContestWorkspace`. `CodeEditor` doesn't
   hand its own recent values back to Monaco, so lagging React state can't drop keystrokes.
@@ -114,10 +119,11 @@ locally, but rate limits use the proxy's IP.
 ```bash
 npm run lint
 npx tsc --noEmit -p .
+npm test
 npm run build
 ```
 
-CI runs all three on every pull request.
+CI runs all of these on every pull request.
 
 ## Deployment (Vercel)
 

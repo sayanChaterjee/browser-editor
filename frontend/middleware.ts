@@ -38,13 +38,11 @@ export function middleware(request: NextRequest, event: NextFetchEvent) {
 
   // Redirect to login if no session and trying to access protected routes
   if (!sessionToken && !isPublicPath) {
-    console.log('[Middleware] No session, redirecting to login from:', pathname);
     return NextResponse.redirect(new URL('/login', request.url));
   }
 
   // Redirect to editor if has session and on public auth pages
   if (sessionToken && (pathname === '/login' || pathname === '/register')) {
-    console.log('[Middleware] Has session, redirecting to editor from:', pathname);
     return NextResponse.redirect(new URL('/practice', request.url));
   }
 

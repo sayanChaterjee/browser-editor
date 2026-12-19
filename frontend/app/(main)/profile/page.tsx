@@ -11,16 +11,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
 import { cn, timeAgo } from "@/lib/utils";
-
-interface Project {
-  _id: string;
-  name: string;
-  html: string;
-  css: string;
-  js: string;
-  createdAt: string;
-  updatedAt: string;
-}
+import { ApiError } from "@/lib/api";
+import { deleteProject, fetchProjects, type Project } from "@/lib/projectsApi";
 
 export default function ProfilePage() {
   const router = useRouter();
@@ -45,55 +37,34 @@ export default function ProfilePage() {
   useEffect(() => {
     if (!user) return;
 
-    const fetchProjects = async () => {
-      try {
-        const projRes = await fetch(`/api/v1/code`, {
-          credentials: 'include',
-          cache: 'no-store',
-        });
-        
-        if (projRes.ok) {
-          const projData = await projRes.json();
-          setProjects(Array.isArray(projData) ? projData : []);
-        } else {
-          console.error("Failed to fetch projects:", projRes.status);
-          setProjects([]);
-        }
-      } catch (err) {
-        console.error("Profile page load failed", err);
-      } finally {
-        setFetchingProjects(false);
-      }
-    };
-
-    fetchProjects();
+    fetchProjects()
+      .then(setProjects)
+      .catch((err) => console.error("Failed to fetch projects:", err))
+      .finally(() => setFetchingProjects(false));
   }, [user, pathname]);
 
-  const deleteProject = async (projectId: string) => {
+  const remove = async (projectId: string) => {
+    let message = "Project deleted successfully";
     try {
-      const res = await fetch(`/api/v1/code/${projectId}`, {
-        method: 'DELETE',
-        credentials: 'include',
-      });
-      
-      // Not found: it was already deleted (another tab), so it goes from here too
-      if (res.ok || res.status === 404) {
-        setProjects((current) => current.filter((p) => p._id !== projectId));
-        // Practice opens this browser's copy first: it must not bring a deleted project back
-        await deleteLocalProject(projectId).catch(() => {});
-        showToast(res.ok ? "Project deleted successfully" : "That project was already deleted", "success");
-      } else {
-        showToast(`Couldn't delete the project (${res.status}). Please try again.`, "error");
-      }
+      await deleteProject(projectId);
     } catch (err) {
-      console.error("Delete failed", err);
-      showToast("Failed to delete project", "error");
+      // Not found: it was already deleted (another tab), so it goes from here too
+      if (!(err instanceof ApiError && err.status === 404)) {
+        console.error("Delete failed", err);
+        showToast(err instanceof ApiError ? `Couldn't delete the project (${err.status}). Please try again.` : "Failed to delete project", "error");
+        return;
+      }
+      message = "That project was already deleted";
     }
+    setProjects((current) => current.filter((p) => p._id !== projectId));
+    // Practice opens this browser's copy first: it must not bring a deleted project back
+    await deleteLocalProject(projectId).catch(() => {});
+    showToast(message, "success");
   };
 
   const handleDeleteConfirm = () => {
     if (deleteTarget) {
-      deleteProject(deleteTarget);
+      remove(deleteTarget);
       setDeleteTarget(null);
     }
   };

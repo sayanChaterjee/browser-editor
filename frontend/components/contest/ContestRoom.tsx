@@ -10,16 +10,9 @@ import ContestResults from "./ContestResults";
 import { Button, buttonVariants } from "../ui/button";
 import { Spinner } from "../ui/spinner";
 import { holdEscape } from "@/lib/keyboardLock";
-
-type Phase = "upcoming" | "live" | "ended";
-
-interface Room {
-  contest: { _id: string; title: string; startTime: string; endTime: string; phase: Phase; rules?: string; resultsPublished?: boolean; maxStrikes: number; allowExternalFiles: boolean };
-  serverTime: string;
-  participants: number;
-  judging?: boolean;
-  me: { joinedAt: string; projectId: string | null; strikeCount: number; submittedAt: string | null } | null;
-}
+import { ApiError } from "@/lib/api";
+import { fetchRoom, joinRoom, type Room } from "@/lib/contestApi";
+import { wakeServers } from "@/lib/userApi";
 
 // The room refreshes this often while waiting, for the count. The start doesn't depend on it:
 // the countdown triggers that. A random extra per browser keeps a full room from asking in step.
@@ -32,7 +25,6 @@ const START_SPREAD_MS = 2_000;
 // So the room keeps every service awake (the gateway pings each at most once a minute).
 const KEEP_AWAKE_MS = 4 * 60_000;
 const WAKE_BEFORE_START_MS = 90_000;
-const wake = () => fetch("/api/wake", { cache: "no-store" }).catch(() => {});
 
 const rulesOf = ({ maxStrikes, allowExternalFiles }: Room["contest"]) => [
   { icon: Maximize, text: "The contest runs in full screen. If you leave it, you have 10 seconds to return before it is a strike." },
@@ -52,22 +44,17 @@ export default function ContestRoom({ contestId }: { contestId: string }) {
   const [inWorkspace, setInWorkspace] = useState(false);
   const [finished, setFinished] = useState<{ reason: FinishReason; message?: string } | null>(null);
 
-  // GET the room (or POST to join it), then show what came back
-  const load = useCallback((init?: RequestInit) => {
+  // The room as it is now (or after joining it)
+  const load = useCallback((ask: (contestId: string) => Promise<Room> = fetchRoom) => {
     const sentAt = Date.now();
-    return fetch(`/api/v1/contest/${contestId}${init ? "/join" : "/room"}`, { credentials: "include", ...init })
-      .then(async (res) => ({ res, body: await res.json().catch(() => ({})) }))
-      .then(({ res, body }) => {
-        if (!res.ok) {
-          setError(body.message || "Could not load the contest");
-          return;
-        }
+    return ask(contestId)
+      .then((answer) => {
         // The server's clock, corrected for half the round trip
-        setClockOffsetMs(new Date(body.serverTime).getTime() - (sentAt + Date.now()) / 2);
-        setRoom(body);
+        setClockOffsetMs(new Date(answer.serverTime).getTime() - (sentAt + Date.now()) / 2);
+        setRoom(answer);
         setError(null);
       })
-      .catch(() => setError("Could not reach the server. Retrying…"));
+      .catch((err) => setError(err instanceof ApiError ? err.message : "Could not reach the server. Retrying…"));
   }, [contestId]);
 
   useEffect(() => {
@@ -84,8 +71,8 @@ export default function ContestRoom({ contestId }: { contestId: string }) {
   // Keep the backend awake while in the room (not during the contest: it's busy then anyway)
   useEffect(() => {
     if (inWorkspace || finished || room?.contest.phase === "ended") return;
-    wake();
-    const interval = setInterval(wake, KEEP_AWAKE_MS);
+    wakeServers();
+    const interval = setInterval(wakeServers, KEEP_AWAKE_MS);
     return () => clearInterval(interval);
   }, [inWorkspace, finished, room?.contest.phase]);
 
@@ -95,13 +82,13 @@ export default function ContestRoom({ contestId }: { contestId: string }) {
     if (!startTime) return;
     const wait = new Date(startTime).getTime() - (Date.now() + clockOffsetMs) - WAKE_BEFORE_START_MS;
     if (wait <= 0) return;
-    const timer = setTimeout(wake, wait);
+    const timer = setTimeout(wakeServers, wait);
     return () => clearTimeout(timer);
   }, [startTime, clockOffsetMs]);
 
   const join = async () => {
     setJoining(true);
-    await load({ method: "POST" });
+    await load(joinRoom);
     setJoining(false);
   };
 

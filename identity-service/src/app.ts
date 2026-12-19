@@ -48,7 +48,7 @@ app.use('/api/auth', requireGateway, corsMiddleware, (req, res) => {
     const auth = getAuth();
     const handler = toNodeHandler(auth);
     return handler(req, res);
-  } catch (error: any) {
+  } catch (error) {
     logger.error('Auth handler error:', error);
     res.status(500).json({ error: 'Authentication service unavailable' });
   }
