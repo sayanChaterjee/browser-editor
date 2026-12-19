@@ -92,7 +92,6 @@ export default function ServerGate() {
       tabIndex={-1}
       className="fixed inset-0 z-[2147483000] flex items-center justify-center overflow-y-auto bg-background/95 px-5 py-10 outline-none backdrop-blur-md"
     >
-      <div aria-hidden className="bg-glow pointer-events-none absolute inset-0 opacity-60" />
       <div className="relative w-full max-w-md text-center">
         <LogoMark className="mx-auto size-11 text-foreground" />
         <h1 id="server-gate-title" className="mt-6 text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
@@ -108,7 +107,7 @@ export default function ServerGate() {
 
         <div className="mt-6 h-1.5 overflow-hidden rounded-full bg-secondary" aria-hidden>
           <div
-            className="h-full rounded-full bg-linear-to-r from-brand to-brand-2 transition-[width] duration-500 motion-reduce:transition-none"
+            className="h-full rounded-full bg-clock transition-[width] duration-500 motion-reduce:transition-none"
             style={{ width: `${Math.round(progress * 100)}%` }}
           />
         </div>

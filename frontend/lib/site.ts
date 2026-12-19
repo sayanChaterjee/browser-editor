@@ -1,6 +1,6 @@
 /** The product's name as people see it. Change the name here and it changes everywhere. */
 export const SITE_NAME = "FrameRush";
-export const SITE_TAGLINE = "Build for the web, right in your browser";
+export const SITE_TAGLINE = "Rebuild the page before the clock runs out";
 export const SITE_DESCRIPTION =
   "Write HTML, CSS and JavaScript with a live preview and automatic saving, or race the clock in scheduled coding contests. Nothing to install.";
 
