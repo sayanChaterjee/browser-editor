@@ -7,6 +7,8 @@ import ContestSteps from "@/components/landing/ContestSteps";
 import FeatureGrid from "@/components/landing/FeatureGrid";
 import HeroDemo from "@/components/landing/HeroDemo";
 import { INK, kiteScene, SCENES } from "@/components/landing/kiteScene";
+import SmoothScroll from "@/components/landing/SmoothScroll";
+import WhileVisible from "@/components/landing/WhileVisible";
 import { hasSessionCookie } from "@/lib/signedIn";
 import { HOME_SECTIONS, SITE_TAGLINE } from "@/lib/site";
 import { cn } from "@/lib/utils";
@@ -44,6 +46,7 @@ export default async function Home() {
   return (
     // data-home: the page's own surfaces (globals.css)
     <div data-home>
+      <SmoothScroll />
       <main className={WIDTH}>
         <WakeBackend />
 
@@ -119,9 +122,9 @@ export default async function Home() {
         </section>
 
         <section className="pt-24 sm:pt-32">
-          <div className="relative h-[560px] overflow-hidden rounded-[20px]" style={{ color: INK }}>
-            {kiteScene(SCENES.tall, "absolute inset-0 size-full sm:hidden")}
-            {kiteScene(SCENES.banner, "absolute inset-0 hidden size-full sm:block")}
+          <WhileVisible className="relative h-[560px] overflow-hidden rounded-[20px]" style={{ color: INK }}>
+            {kiteScene(SCENES.tall, "absolute inset-0 size-full sm:hidden", true)}
+            {kiteScene(SCENES.banner, "absolute inset-0 hidden size-full sm:block", true)}
             <div className="relative max-w-[584px] px-6 pt-8 sm:pl-16 sm:pt-16">
               <h2 className="text-balance text-[34px] leading-[1.1] tracking-[-0.02em] sm:text-[56px]">
                 {signedIn ? "Pick up where you left off" : "Your first page is a minute away"}
@@ -136,7 +139,7 @@ export default async function Home() {
                 {start.label}
               </Link>
             </div>
-          </div>
+          </WhileVisible>
         </section>
       </main>
 
