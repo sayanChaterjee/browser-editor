@@ -1,5 +1,5 @@
 import { Router, Request, Response } from 'express';
-import { forgetUserSessions } from '@ceditor/common';
+import { forgetUserSessions, HttpError } from '@ceditor/common';
 import { getAuth } from '../lib/auth';
 import redis from '../config/redis';
 import logger from '../config/logger';
@@ -44,7 +44,7 @@ userRouter.use(requireUser);
 
 userRouter.get('/profile', async (req: Request, res: Response) => {
   const user = await (await users()).findUserById(req.userContext!.id);
-  if (!user) return void res.status(404).json({ message: 'User not found' });
+  if (!user) throw new HttpError(404, 'User not found');
   res.json({ ...toUserResponse(user), isAdmin: req.userContext!.isAdmin });
 });
 
@@ -57,7 +57,7 @@ userRouter.get('/all', requireAdmin, async (req: Request, res: Response) => {
 userRouter.post('/warning/:userId', requireAdmin, async (req: Request, res: Response) => {
   const adapter = await users();
   const user = await adapter.findUserById(req.params.userId);
-  if (!user) return void res.status(404).json({ message: 'User not found' });
+  if (!user) throw new HttpError(404, 'User not found');
 
   const updated = await adapter.updateUser(user.id, { warningCount: ((user as StoredUser).warningCount ?? 0) + 1 });
   logger.info(`Warning count for user ${user.id}: ${updated.warningCount}`);
@@ -87,9 +87,9 @@ async function setBanned(userId: string, banned: boolean, saveEvent: (session: C
 userRouter.post('/admin/:userId/ban', requireAdmin, async (req: Request, res: Response) => {
   const adapter = await users();
   const user = await adapter.findUserById(req.params.userId);
-  if (!user) return void res.status(404).json({ message: 'User not found' });
+  if (!user) throw new HttpError(404, 'User not found');
   if (isOwner(user.email) || (user as { role?: string }).role === 'admin') {
-    return void res.status(400).json({ message: 'Admins cannot be banned' });
+    throw new HttpError(400, 'Admins cannot be banned');
   }
 
   await setBanned(user.id, true, (session) =>
@@ -118,7 +118,7 @@ userRouter.post('/admin/:userId/ban', requireAdmin, async (req: Request, res: Re
 userRouter.post('/admin/:userId/unban', requireAdmin, async (req: Request, res: Response) => {
   const adapter = await users();
   const user = await adapter.findUserById(req.params.userId);
-  if (!user) return void res.status(404).json({ message: 'User not found' });
+  if (!user) throw new HttpError(404, 'User not found');
 
   await setBanned(user.id, false, (session) =>
     publishUserEvent(
@@ -143,14 +143,13 @@ const roleSchema = z.object({ role: z.enum(['user', 'admin']) });
  * request carries the new role in its token.
  */
 userRouter.post('/admin/:userId/role', requireAdmin, async (req: Request, res: Response) => {
-  const refuse = (status: number, message: string) => res.status(status).json({ message });
   const parsed = roleSchema.safeParse(req.body);
-  if (!parsed.success) return void refuse(400, 'role must be "user" or "admin"');
+  if (!parsed.success) throw new HttpError(400, 'role must be "user" or "admin"');
   const adapter = await users();
   const user = await adapter.findUserById(String(req.params.userId));
-  if (!user) return void refuse(404, 'User not found');
-  if (isOwner(user.email)) return void refuse(400, "An owner's role can't be changed");
-  if (user.id === req.userContext!.id) return void refuse(400, "You can't change your own role");
+  if (!user) throw new HttpError(404, 'User not found');
+  if (isOwner(user.email)) throw new HttpError(400, "An owner's role can't be changed");
+  if (user.id === req.userContext!.id) throw new HttpError(400, "You can't change your own role");
 
   const updated = await adapter.updateUser(user.id, { role: parsed.data.role });
   try {

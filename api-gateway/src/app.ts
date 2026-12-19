@@ -12,7 +12,16 @@ import { metrics } from './config/metrics';
 import { ipLimiter, authLimiter, userLimiter } from './middlewares/rateLimiter.middleware';
 import { clientIpMiddleware } from './middlewares/clientIp.middleware';
 import { proxyServices } from './config/services';
-import { correlationMiddleware, isRedisReady, registerDependencyGauge, setupGracefulShutdown, USER_TOKEN_HEADER } from '@ceditor/common';
+import {
+  correlationMiddleware,
+  errorBody,
+  getCorrelationId,
+  isRedisReady,
+  OUR_FAULT,
+  registerDependencyGauge,
+  setupGracefulShutdown,
+  USER_TOKEN_HEADER,
+} from '@ceditor/common';
 import { authMiddleware, sessionCacheInvalidation, stripClientIdentity } from './middlewares/auth.middleware';
 import { userTokenFor } from './config/userToken';
 import { corsMiddleware } from './middlewares/cors.middleware';
@@ -160,10 +169,8 @@ app.get('/api/v1/dashboard', async (req: Request, res: Response) => {
   } catch (error) {
     const { message } = error as Error;
     logger.error('Dashboard aggregation failed:', message);
-    res.status((axios.isAxiosError(error) && error.response?.status) || 500).json({
-      message: 'Failed to aggregate dashboard data',
-      error: message,
-    });
+    const status = (axios.isAxiosError(error) && error.response?.status) || 500;
+    res.status(status).json(errorBody(status, OUR_FAULT, { requestId: getCorrelationId() }));
   }
 });
 
@@ -181,7 +188,7 @@ app.use((req: Request, res: Response) => {
     res.setHeader('Access-Control-Allow-Credentials', 'true');
   }
 
-  res.status(404).json({ message: 'resource not found' });
+  res.status(404).json(errorBody(404, 'Not found'));
 });
 
 // Global error handler (MUST BE LAST) - includes CORS headers

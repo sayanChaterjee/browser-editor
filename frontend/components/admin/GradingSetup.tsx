@@ -6,11 +6,10 @@ import { EyeOff, Gavel, Plus, Send, Trash2, X } from "lucide-react";
 import type { User } from "@/lib/adminApi";
 import { fetchGrading, publishResults, saveGrading, type Criterion, type Grading, type Judge } from "@/lib/gradingApi";
 import { Badge } from "@/components/ui/badge";
+import { reasonOf } from "@/lib/api";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input, Label } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
-
-const messageOf = (err: unknown) => (err instanceof Error && err.message) || "Something went wrong";
 
 interface Props {
   contestId: string;
@@ -42,7 +41,7 @@ export default function GradingSetup({ contestId, users, onChanged }: Props) {
     let cancelled = false;
     fetchGrading(contestId)
       .then((data) => !cancelled && show(data))
-      .catch((err) => !cancelled && setError(messageOf(err)));
+      .catch((err) => !cancelled && setError(reasonOf(err)));
     return () => {
       cancelled = true;
     };
@@ -55,7 +54,7 @@ export default function GradingSetup({ contestId, users, onChanged }: Props) {
       show(await change());
       onChanged();
     } catch (err) {
-      setError(messageOf(err));
+      setError(reasonOf(err));
     } finally {
       setBusy(false);
     }

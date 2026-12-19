@@ -7,8 +7,16 @@ the Next.js proxy forwards them.
   ([Better Auth](https://www.better-auth.com/docs)). Without a valid one: `401`.
 - **Who may call it:** "user" is anyone signed in, "judge" the contest's judges and admins,
   "admin" an admin (`403` otherwise).
-- **Bodies** are JSON. Errors are `{ "message": "..." }`; some invalid bodies also (or, for
-  `POST /code/save` and `POST /contest/submissions`, only) have `errors`, the list of problems.
+- **Bodies** are JSON.
+- **Errors** all look the same (`packages/common/src/errors.ts`):
+  `{ "message", "code", "errors"?, "requestId"? }`.
+  - `message` is the reason, written for the user. `code` is stable, for programs:
+    `VALIDATION_ERROR`, `BAD_REQUEST`, `UNAUTHENTICATED`, `FORBIDDEN`, `NOT_FOUND`, `CONFLICT`,
+    `TOO_LARGE`, `RATE_LIMITED`, `UNAVAILABLE` or `INTERNAL_ERROR`.
+  - `errors` lists every problem of an invalid body.
+  - A `500` never tells what broke, only a `requestId`: search the services' logs for it. The app
+    shows its first 8 characters as "Reference".
+  - The gateway's own errors also have the older `error`. `/api/auth/*` answers in Better Auth's format.
 - **Limits:** `429` with `Retry-After` when there are too many requests, per IP and per user.
 - **Someone else's project** answers `404`, like one that doesn't exist.
 

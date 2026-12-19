@@ -6,6 +6,7 @@ import mongoose from 'mongoose';
 import {
   ensureOutboxIndexes,
   correlationMiddleware,
+  errorHandler,
   healthRoutes,
   internalSecurity,
   registerDependencyGauge,
@@ -48,6 +49,9 @@ app.use(metrics.metricsRoute);
 // Everything is reached through the gateway's /api/v1/contest/* (and the old code paths it maps here)
 const requireGateway = internalSecurity(config.INTERNAL_GATEWAY_SECRET, logger);
 app.use('/contest', requireGateway, attemptRouter, contestRouter);
+
+// Last: what went wrong, in the shape every service uses
+app.use(errorHandler(logger));
 
 const startServer = async () => {
   try {

@@ -38,25 +38,13 @@ const updateStatusSchema = z.object({
   status: z.enum(['pending', 'active', 'ended']),
 });
 
-// Runs a handler for one contest (`:id`), turning ContestError into its HTTP status
+// Runs a handler for one contest (`:id`), which must be a contest's id
 const forContest =
   <T>(handler: (contestId: string, req: Request) => Promise<T>, send = (res: Response, body: T) => void res.json(body)) =>
   async (req: Request, res: Response) => {
     const contestId = String(req.params.id);
-    if (!isValidObjectId(contestId)) {
-      res.status(404).json({ message: 'Contest not found' });
-      return;
-    }
-    try {
-      send(res, await handler(contestId, req));
-    } catch (error) {
-      if (error instanceof ContestError) {
-        res.status(error.status).json({ message: error.message });
-        return;
-      }
-      logger.error(`[${req.method} /contest/${contestId}${req.path}] Error:`, error);
-      res.status(500).json({ message: 'Server error' });
-    }
+    if (!isValidObjectId(contestId)) throw new ContestError(404, 'Contest not found');
+    send(res, await handler(contestId, req));
   };
 
 // GET /contest/list - Published contests (live, upcoming, past) with the user's standing in each
@@ -95,27 +83,17 @@ contestRouter.put(
 
 // GET /contest/active - The contest live now, without the question (participants get it from /question)
 contestRouter.get('/active', async (req: Request, res: Response) => {
-  try {
-    const activeContest = await liveContest();
-    if (!activeContest) {
-      return void res.status(404).json({ message: 'No active contest' });
-    }
-    res.json(summary(activeContest));
-  } catch (error) {
-    logger.error('[GET /api/v1/contest/active] Error:', error);
-    res.status(500).json({ message: 'Server error' });
+  const activeContest = await liveContest();
+  if (!activeContest) {
+    throw new ContestError(404, 'No active contest');
   }
+  res.json(summary(activeContest));
 });
 
 // GET /contest/all - Get all contests (Admin)
 contestRouter.get('/all', requireAdmin, async (req: Request, res: Response) => {
-  try {
-    const contests = await Contest.find().sort({ createdAt: -1 });
-    res.json(contests);
-  } catch (error) {
-    logger.error('[GET /api/v1/contest/all] Error:', error);
-    res.status(500).json({ message: 'Server error' });
-  }
+  const contests = await Contest.find().sort({ createdAt: -1 });
+  res.json(contests);
 });
 
 // GET /contest/:id/entries - Everyone who joined, with their entry's numbers but no code (Admin)
@@ -147,13 +125,6 @@ contestRouter.get(
   requireAdmin,
   forContest((id, req) => entryOf(id, String(req.params.submissionId))),
 );
-
-// A body that must match `schema`; its first problem becomes the 400's message
-const parseBody = <T extends z.ZodTypeAny>(schema: T, req: Request): z.infer<T> => {
-  const parsed = schema.safeParse(req.body);
-  if (!parsed.success) throw new ContestError(400, parsed.error.errors[0].message);
-  return parsed.data;
-};
 
 const gradingSchema = z.object({
   rubric: z
@@ -187,7 +158,7 @@ contestRouter.get(
 contestRouter.put(
   '/:id/grading',
   requireAdmin,
-  forContest((id, req) => setGrading(id, parseBody(gradingSchema, req))),
+  forContest((id, req) => setGrading(id, gradingSchema.parse(req.body))),
 );
 
 // PUT /contest/:id/results - Publish the results, or take them back (Admin)
@@ -195,7 +166,7 @@ contestRouter.put(
   '/:id/results',
   requireAdmin,
   forContest(async (id, req) => {
-    const { published } = parseBody(resultsSchema, req);
+    const { published } = resultsSchema.parse(req.body);
     const grading = await publishResults(id, published);
     logger.info(`Results of contest ${id} ${published ? 'published' : 'unpublished'} by ${req.userContext!.id}`);
     return grading;
@@ -223,105 +194,81 @@ contestRouter.get(
 // PUT /contest/:id/judging/:submissionId - Save the judge's marks for an entry
 contestRouter.put(
   '/:id/judging/:submissionId',
-  forContest((id, req) => saveScore(id, String(req.params.submissionId), req.userContext!, parseBody(scoreSchema, req))),
+  forContest((id, req) => saveScore(id, String(req.params.submissionId), req.userContext!, scoreSchema.parse(req.body))),
 );
 
 // POST /contest - Create a new contest (Admin)
 contestRouter.post('/', requireAdmin, async (req: Request, res: Response) => {
-  try {
-    const data = createContestSchema.parse(req.body);
-    const newContest = await Contest.create({
-      title: data.title,
-      rules: data.rules,
-      startTime: new Date(data.startTime),
-      endTime: new Date(data.endTime),
-      imageUrl: data.imageUrl,
-      html: data.html,
-      css: data.css,
-      js: data.js,
-      maxStrikes: data.maxStrikes,
-      allowExternalFiles: data.allowExternalFiles,
-      status: 'pending', // default
-    });
-    res.status(201).json(newContest);
-  } catch (error) {
-    logger.error('[POST /api/v1/contest] Error:', error);
-    if (error instanceof z.ZodError) {
-      return void res.status(400).json({ message: error.errors[0].message, errors: error.errors });
-    }
-    res.status(500).json({ message: 'Server error' });
-  }
+  const data = createContestSchema.parse(req.body);
+  const newContest = await Contest.create({
+    title: data.title,
+    rules: data.rules,
+    startTime: new Date(data.startTime),
+    endTime: new Date(data.endTime),
+    imageUrl: data.imageUrl,
+    html: data.html,
+    css: data.css,
+    js: data.js,
+    maxStrikes: data.maxStrikes,
+    allowExternalFiles: data.allowExternalFiles,
+    status: 'pending', // default
+  });
+  res.status(201).json(newContest);
 });
 
 // PATCH /contest/:id/status - Update contest status (Admin)
 contestRouter.patch('/:id/status', requireAdmin, async (req: Request, res: Response) => {
-  try {
-    const { id } = req.params;
-    const { status } = updateStatusSchema.parse(req.body);
+  const { id } = req.params;
+  const { status } = updateStatusSchema.parse(req.body);
 
-    const contest = await Contest.findByIdAndUpdate(id, { status }, { new: true });
+  const contest = await Contest.findByIdAndUpdate(id, { status }, { new: true });
 
-    if (!contest) {
-      return void res.status(404).json({ message: 'Contest not found' });
-    }
-
-    res.json(contest);
-  } catch (error) {
-    logger.error(`[PATCH /api/v1/contest/${req.params.id}/status] Error:`, error);
-    if (error instanceof z.ZodError) {
-      return void res.status(400).json({ message: error.errors[0].message, errors: error.errors });
-    }
-    res.status(500).json({ message: 'Server error' });
+  if (!contest) {
+    throw new ContestError(404, 'Contest not found');
   }
+
+  res.json(contest);
 });
 
 // PUT /contest/:id - Update contest details (Admin)
 contestRouter.put('/:id', requireAdmin, async (req: Request, res: Response) => {
-  try {
-    const { id } = req.params;
-    const data = createContestSchema.parse(req.body);
+  const { id } = req.params;
+  const data = createContestSchema.parse(req.body);
 
-    const current = await Contest.findById(id);
-    if (!current) {
-      return void res.status(404).json({ message: 'Contest not found' });
-    }
-    // Everyone plays by the limit they started with
-    const started = ['live', 'ended'].includes(phaseOf(current));
-    if (started && data.maxStrikes !== undefined && data.maxStrikes !== current.maxStrikes) {
-      return void res.status(409).json({ message: "The strike limit can't change once the contest has started" });
-    }
-
-    const contest = await Contest.findByIdAndUpdate(
-      id,
-      {
-        title: data.title,
-        startTime: new Date(data.startTime),
-        endTime: new Date(data.endTime),
-        // Left out means empty: otherwise a cleared image link would stay
-        rules: data.rules ?? '',
-        imageUrl: data.imageUrl ?? '',
-        html: data.html ?? '',
-        css: data.css ?? '',
-        js: data.js ?? '',
-        // These two stay as they are when left out
-        maxStrikes: data.maxStrikes,
-        allowExternalFiles: data.allowExternalFiles,
-      },
-      { new: true },
-    );
-
-    if (!contest) {
-      return void res.status(404).json({ message: 'Contest not found' });
-    }
-
-    res.json(contest);
-  } catch (error) {
-    logger.error(`[PUT /api/v1/contest/${req.params.id}] Error:`, error);
-    if (error instanceof z.ZodError) {
-      return void res.status(400).json({ message: error.errors[0].message, errors: error.errors });
-    }
-    res.status(500).json({ message: 'Server error' });
+  const current = await Contest.findById(id);
+  if (!current) {
+    throw new ContestError(404, 'Contest not found');
   }
+  // Everyone plays by the limit they started with
+  const started = ['live', 'ended'].includes(phaseOf(current));
+  if (started && data.maxStrikes !== undefined && data.maxStrikes !== current.maxStrikes) {
+    throw new ContestError(409, "The strike limit can't change once the contest has started");
+  }
+
+  const contest = await Contest.findByIdAndUpdate(
+    id,
+    {
+      title: data.title,
+      startTime: new Date(data.startTime),
+      endTime: new Date(data.endTime),
+      // Left out means empty: otherwise a cleared image link would stay
+      rules: data.rules ?? '',
+      imageUrl: data.imageUrl ?? '',
+      html: data.html ?? '',
+      css: data.css ?? '',
+      js: data.js ?? '',
+      // These two stay as they are when left out
+      maxStrikes: data.maxStrikes,
+      allowExternalFiles: data.allowExternalFiles,
+    },
+    { new: true },
+  );
+
+  if (!contest) {
+    throw new ContestError(404, 'Contest not found');
+  }
+
+  res.json(contest);
 });
 
 // DELETE /contest/:id - Delete a contest and everything recorded in it, unless it is live (Admin)

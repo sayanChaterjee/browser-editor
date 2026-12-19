@@ -1,5 +1,5 @@
 import { Request, Response, NextFunction } from 'express';
-import { userFromRequest } from '@ceditor/common';
+import { errorBody, userFromRequest } from '@ceditor/common';
 import { config } from '../config';
 import logger from '../config/logger';
 
@@ -24,7 +24,7 @@ export const requireUser = (req: Request, res: Response, next: NextFunction) => 
     logger.warn(`Rejected user token on ${req.method} ${req.originalUrl}: ${reason}`),
   );
   if (!user) {
-    return res.status(401).json({ message: 'Unauthorized: missing user context' });
+    return res.status(401).json(errorBody(401, 'Unauthorized: missing user context'));
   }
   // The role comes from identity-service, signed into the token by the gateway
   req.userContext = { ...user, isAdmin: user.role === 'admin' };
@@ -33,7 +33,7 @@ export const requireUser = (req: Request, res: Response, next: NextFunction) => 
 
 export const requireAdmin = (req: Request, res: Response, next: NextFunction) => {
   if (!req.userContext?.isAdmin) {
-    return res.status(403).json({ message: 'Forbidden: Admin access required' });
+    return res.status(403).json(errorBody(403, 'Forbidden: Admin access required'));
   }
   next();
 };

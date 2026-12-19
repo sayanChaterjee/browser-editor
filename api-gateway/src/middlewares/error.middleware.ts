@@ -1,6 +1,6 @@
 import { Request, Response, NextFunction } from 'express';
 import logger from '../config/logger';
-import { getOrigin } from '@ceditor/common';
+import { errorBody, getCorrelationId, getOrigin, OUR_FAULT } from '@ceditor/common';
 import { config } from '../config';
 
 /**
@@ -47,16 +47,7 @@ export function errorHandler(err: Error & { status?: number; statusCode?: number
   // Determine status code
   const statusCode = err.statusCode || err.status || 500;
 
-  // Format error response
-  const errorResponse: { error: string; message: string; stack?: string } = {
-    error: err.name || 'Error',
-    message: err.message || 'Internal server error',
-  };
-
-  // Include stack trace in development
-  if (process.env.NODE_ENV === 'development') {
-    errorResponse.stack = err.stack;
-  }
-
-  res.status(statusCode).json(errorResponse);
+  // A refusal says why; our own failures stay in the log
+  const body = statusCode < 500 ? errorBody(statusCode, err.message) : errorBody(statusCode, OUR_FAULT, { requestId: getCorrelationId() });
+  res.status(statusCode).json({ error: statusCode < 500 ? err.name : 'Error', ...body });
 }

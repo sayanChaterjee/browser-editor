@@ -4,11 +4,12 @@ import { Socket } from 'net';
 import CircuitBreaker from 'opossum';
 import { config } from './index';
 import logger from './logger';
-import { LEGACY_USER_HEADERS, USER_TOKEN_HEADER } from '@ceditor/common';
+import { errorBody, LEGACY_USER_HEADERS, USER_TOKEN_HEADER } from '@ceditor/common';
 import { ServiceConfig } from '../types/index';
 import { userTokenFor } from './userToken';
 
 const BREAKER_RESET_MS = 10_000;
+const UNAVAILABLE = 'This part of the app is not available right now. Please try again in a moment.';
 
 class ServiceProxy {
   private static readonly serviceConfigs: ServiceConfig[] = [
@@ -126,7 +127,7 @@ class ServiceProxy {
       return;
     }
     res.status(503).json({
-      message: 'Service unavailable',
+      ...errorBody(503, UNAVAILABLE),
       status: 503,
       timestamp: new Date().toISOString(),
     });
@@ -190,7 +191,7 @@ class ServiceProxy {
           .status(503)
           .set('Retry-After', String(BREAKER_RESET_MS / 1000))
           .json({
-            message: `Service ${service.name} is temporarily unavailable. Please try again later.`,
+            ...errorBody(503, UNAVAILABLE),
             status: 503,
           });
       });

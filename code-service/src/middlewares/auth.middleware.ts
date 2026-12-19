@@ -1,5 +1,5 @@
 import { Request, Response, NextFunction } from 'express';
-import { Role, userFromRequest } from '@ceditor/common';
+import { errorBody, Role, userFromRequest } from '@ceditor/common';
 import { config } from '../config';
 import logger from '../config/logger';
 
@@ -24,10 +24,7 @@ export const verifyToken = (req: Request, res: Response, next: NextFunction) => 
   );
 
   if (!user) {
-    return res.status(401).json({
-      message: 'Unauthorized: Invalid user context',
-      hint: 'Please ensure you are logged in and requests go through API Gateway',
-    });
+    return res.status(401).json(errorBody(401, 'Unauthorized: Invalid user context'));
   }
 
   req.userId = user.id;

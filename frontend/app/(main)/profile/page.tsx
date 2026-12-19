@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
 import { cn, timeAgo } from "@/lib/utils";
-import { ApiError } from "@/lib/api";
+import { ApiError, reasonOf } from "@/lib/api";
 import { deleteProject, fetchProjects, type Project } from "@/lib/projectsApi";
 
 export default function ProfilePage() {
@@ -51,10 +51,7 @@ export default function ProfilePage() {
       // Not found: it was already deleted (another tab), so it goes from here too
       if (!(err instanceof ApiError && err.status === 404)) {
         console.error("Delete failed", err);
-        showToast(
-          err instanceof ApiError ? `Couldn't delete the project (${err.status}). Please try again.` : "Failed to delete project",
-          "error",
-        );
+        showToast(`The project wasn't deleted. ${reasonOf(err)}`, "error");
         return;
       }
       message = "That project was already deleted";

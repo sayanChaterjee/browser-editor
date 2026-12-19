@@ -8,6 +8,7 @@ import PanelHeader, { PanelIconButton } from "../editor/PanelHeader";
 import ScaledFrame from "./ScaledFrame";
 import RulesText from "./RulesText";
 import { Badge } from "../ui/badge";
+import { reasonOf } from "@/lib/api";
 import { Button, buttonVariants } from "../ui/button";
 import { Input, Label } from "../ui/input";
 import { Spinner } from "../ui/spinner";
@@ -15,7 +16,6 @@ import { fetchJudging, fetchJudgingEntry, saveMarks, type Judging, type JudgingE
 import type { Submission } from "@/lib/adminApi";
 import { cn, duration } from "@/lib/utils";
 
-const messageOf = (err: unknown) => (err instanceof Error && err.message) || "Something went wrong";
 const nameOf = (entry: JudgingEntry) => entry.name ?? `User ${entry.userId.slice(-6)}`;
 
 const WIDTHS = {
@@ -53,7 +53,7 @@ export default function JudgingScreen({ contestId }: { contestId: string }) {
         setAllGraded(!first);
         setCurrentId((first ?? data.entries[0])?.submissionId ?? null);
       })
-      .catch((err) => !cancelled && setError(messageOf(err)));
+      .catch((err) => !cancelled && setError(reasonOf(err)));
     return () => {
       cancelled = true;
     };
@@ -226,7 +226,7 @@ function EntryToGrade({ judging, entry, width, rubricReady, onDirty, onSaved }: 
     let cancelled = false;
     fetchJudgingEntry(contest._id, entry.submissionId)
       .then((data) => !cancelled && setCode(data))
-      .catch((err) => !cancelled && setError(messageOf(err)));
+      .catch((err) => !cancelled && setError(reasonOf(err)));
     return () => {
       cancelled = true;
     };
@@ -250,7 +250,7 @@ function EntryToGrade({ judging, entry, width, rubricReady, onDirty, onSaved }: 
       setSaved(true);
       await onSaved(result);
     } catch (err) {
-      setError(messageOf(err));
+      setError(reasonOf(err));
     } finally {
       setSaving(false);
     }

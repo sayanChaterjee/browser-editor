@@ -1,5 +1,6 @@
 import jsonpatch, { Operation } from 'fast-json-patch';
 import { z } from 'zod';
+import { HttpError } from '@ceditor/common';
 import Project, { IProject } from '../models/project.model';
 import logger from '../config/logger';
 import { cacheLookups, redisFallbacks } from '../config/metrics';
@@ -21,17 +22,9 @@ import {
 import { contentUpdate, writeThrough } from './writeThrough';
 
 /** Projects: reading, saving (write-behind), previewing and deleting them. Knows nothing of HTTP
- *  beyond the status a ProjectError suggests. */
+ *  beyond the status of the HttpErrors it throws. */
 
-export class ProjectError extends Error {
-  constructor(
-    public readonly status: number,
-    message: string,
-  ) {
-    super(message);
-  }
-}
-const notFound = () => new ProjectError(404, 'Project not found');
+const notFound = () => new HttpError(404, 'Project not found');
 
 const TOO_LONG = `Each file can be at most ${MAX_FILE_CHARS / 1000} KB`;
 const file = z.string().max(MAX_FILE_CHARS, TOO_LONG);
@@ -104,7 +97,7 @@ export async function findProjectId(userId: string, name: string): Promise<strin
  * Call with the project locked (conflictLock).
  */
 export async function saveProject(userId: string, { name, html, css, js, timeLeft }: z.infer<typeof saveSchema>, knownId?: string) {
-  if (!name) throw new ProjectError(400, 'Project name is required');
+  if (!name) throw new HttpError(400, 'Project name is required');
 
   // Unknown to the lock means new, or created by the save it waited for: look again
   let projectId = knownId ?? (await findProjectId(userId, name));
@@ -125,6 +118,14 @@ export async function saveProject(userId: string, { name, html, css, js, timeLef
   return { ...content, userId, name, _id: projectId, status: buffered ? 'saved_to_cache' : 'saved_to_db' };
 }
 
+function applyPatches(document: Content & { userId: string }, patches: Operation[]) {
+  try {
+    return jsonpatch.applyPatch(document, patches).newDocument;
+  } catch {
+    throw new HttpError(400, "The patches don't fit the project's current code");
+  }
+}
+
 /**
  * Changes part of a project: whole files, or RFC 6902 patches. Answers with what changed.
  * Call with the project locked (conflictLock): it reads the current content and writes it back.
@@ -132,7 +133,7 @@ export async function saveProject(userId: string, { name, html, css, js, timeLef
 export async function syncProject(projectId: string, userId: string, { patches, html, css, js }: z.infer<typeof syncSchema>) {
   const hasFiles = html !== undefined || css !== undefined || js !== undefined;
   if (!hasFiles && !patches) {
-    throw new ProjectError(400, 'Invalid sync data: either patches or fragments must be provided');
+    throw new HttpError(400, 'Invalid sync data: either patches or fragments must be provided');
   }
 
   const current = await currentContent(projectId, userId);
@@ -148,14 +149,14 @@ export async function syncProject(projectId: string, userId: string, { patches, 
     };
     next = { ...current, ...changed, updatedAt };
   } else {
-    const patched = jsonpatch.applyPatch({ ...current, userId }, patches as Operation[]).newDocument;
+    const patched = applyPatches({ ...current, userId }, patches as Operation[]);
     // Only the code can be patched: never the owner, and never into something other than text
     const code = filesSchema.parse({ html: patched.html, css: patched.css, js: patched.js });
     next = { html: code.html ?? '', css: code.css ?? '', js: code.js ?? '', updatedAt };
     changed = { ...next, userId };
   }
   if ([next.html, next.css, next.js].some((content) => (content?.length ?? 0) > MAX_FILE_CHARS)) {
-    throw new ProjectError(413, TOO_LONG);
+    throw new HttpError(413, TOO_LONG);
   }
 
   const buffered = await bufferEdit(projectId, userId, next);

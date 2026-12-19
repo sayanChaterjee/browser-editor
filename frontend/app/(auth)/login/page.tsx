@@ -98,7 +98,7 @@ export default function LoginPage() {
       }
     } catch (error) {
       console.error("Login attempt failed:", error);
-      setFormMessage({ text: "Server error: " + (error instanceof Error ? error.message : String(error)), type: "error" });
+      setFormMessage({ text: "Couldn't reach the server. Check your connection and try again.", type: "error" });
       setIsLoading(false);
     }
   };

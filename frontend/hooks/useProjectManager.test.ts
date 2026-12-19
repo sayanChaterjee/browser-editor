@@ -180,6 +180,22 @@ describe("autosave", () => {
   });
 });
 
+it("a save that can't work says why", async () => {
+  const tooBig = { message: "Each file can be at most 500 KB", code: "TOO_LARGE" };
+  fakeServer({
+    [PROFILE]: user,
+    [LIST]: [project()],
+    [SYNC]: () => ({ status: 413, body: tooBig }),
+    [SAVE]: () => ({ status: 400, body: tooBig }),
+  });
+  const { result, showToast } = await open();
+  act(() => result.current.setJs("let b"));
+  await pass(1_500);
+  expect([result.current.autosaveFailed, result.current.autosaveReason]).toEqual([true, tooBig.message]);
+  await act(() => result.current.saveCode({ html: "", css: "", js: "let b" }));
+  expect(showToast).toHaveBeenCalledWith("Not saved. Each file can be at most 500 KB. Your code is still in this browser.", "error");
+});
+
 describe("saving and creating", () => {
   it("Save sends the code it is given and settles the autosave", async () => {
     const server = fakeServer({ [PROFILE]: user, [LIST]: [project()], [SAVE]: { _id: "p1" } });
@@ -196,7 +212,7 @@ describe("saving and creating", () => {
     fakeServer({ [PROFILE]: user, [LIST]: [project()], [SAVE]: () => ({ status: 500 }) });
     const { result, showToast } = await open();
     await act(() => result.current.saveCode({ html: "", css: "", js: "" }));
-    expect(showToast).toHaveBeenCalledWith("Failed to save code. Please check your connection.", "error");
+    expect(showToast).toHaveBeenCalledWith("Not saved. Request failed (500) Your code is still in this browser.", "error");
   });
 
   it("a name already in use is refused: saving by it would overwrite that project", async () => {
