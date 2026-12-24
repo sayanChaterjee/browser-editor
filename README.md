@@ -120,15 +120,15 @@ The biggest steps:
 - **v2 → v3:** the gateway session cache cut gateway p95 from 224 ms to 34 ms. Its first
   version caused a cache stampede, which was then fixed.
 
-**Failure test** ([loadtest/results/chaos.md](loadtest/results/chaos.md)): Kafka,
-contest-service, identity-service and Redis taken down one at a time under load.
+**Failure test** ([loadtest/results/chaos.md](loadtest/results/chaos.md), last run 25 December
+2026): Kafka, contest-service, identity-service and Redis taken down one at a time under load.
 
 | Outage | Effect |
 |---|---|
 | Kafka | No impact on users; events are delivered after it returns |
-| contest-service | Only contest calls fail, quickly; editing and saving are unaffected |
+| contest-service | Only contest calls fail, quickly; editing and saving are unaffected. After a restart they keep failing for up to 10 s, until the circuit breaker tries again |
 | identity-service | Signed-in users keep working on cached sessions |
-| Redis | The first run showed code-service hanging. After the fix, reads and saves fall back to MongoDB: 0.3–10% errors instead of 98–100% |
+| Redis | No errors: reads and saves fall back to MongoDB, sessions to the gateway's memory. The first run showed code-service hanging, with 98–100% errors |
 
 ## Running locally
 
