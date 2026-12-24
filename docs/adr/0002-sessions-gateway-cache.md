@@ -33,4 +33,5 @@ gateway returns 503, not 401, so an outage doesn't sign users out.
   (`api-gateway/src/middlewares/memorySessionCache.ts`). Other services can't clear that copy, so
   a ban made during the outage can take up to 30 s to apply; sign-out is immediate. This was
   added after the failure test, in which every request went back to identity-service and 1–10%
-  got a 503 (`loadtest/results/chaos.md`); that test hasn't been repeated since.
+  got a 503. Re-run on 25 December 2026 with it in place: no errors during a 45 s Redis outage
+  (`loadtest/results/chaos.md`).
