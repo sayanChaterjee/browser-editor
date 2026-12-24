@@ -166,7 +166,7 @@ scripts/smoke.sh
   submissions (one per participant, and those the server submits itself), disqualification, the
   admins' entry list and its CSV export, grading, ranking, published results
   and deletion. They run against real Redis and MongoDB, which CI provides.
-- **Frontend tests (54):** `cd frontend && npm test`. Entering and submitting a contest with its
+- **Frontend tests (59):** `cd frontend && npm test`. Entering and submitting a contest with its
   retries, strikes and full screen, autosave, and which copy of a project opens.
 - **Smoke test (65 checks):** sign-up, identity-service refusing direct calls, the starter project event, saving and reading, sign-out,
   a contest (strike → submit → entry list and CSV → score → results), and ban → disqualification → unban.
