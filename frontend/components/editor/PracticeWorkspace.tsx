@@ -3,12 +3,13 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { CloudOff, FolderOpen, Plus, RotateCw, Save, Trophy } from "lucide-react";
+import { CloudOff, Download, FolderOpen, Plus, RotateCw, Save, Trophy } from "lucide-react";
 import Workbench, { type Code } from "./Workbench";
 import SaveFailed from "./SaveFailed";
 import CreateProjectModal from "./CreateProjectModal";
 import { useEditorPersistence } from "../../hooks/useEditorPersistence";
 import { useProjectManager } from "../../hooks/useProjectManager";
+import { downloadProject } from "../../lib/downloadProject";
 import { signOutCompletely } from "../../lib/session";
 import ToastNotification, { useToast } from "../ui/ToastNotification";
 import { Button, buttonVariants } from "../ui/button";
@@ -157,7 +158,16 @@ export default function PracticeWorkspace() {
             <span role="status" className="min-w-0 truncate text-[13px] text-subtle-foreground">
               {autosaveFailed ? <SaveFailed reason={autosaveReason} /> : "Changes save automatically"}
             </span>
-            <Button size="sm" variant="secondary" className="ml-auto" onClick={save} disabled={saving}>
+            <Button
+              size="sm"
+              variant="ghost"
+              className="ml-auto"
+              onClick={() => downloadProject(projectName || "project", { html, css, js })}
+              title="Download index.html, styles.css and script.js as a zip"
+            >
+              <Download /> Download
+            </Button>
+            <Button size="sm" variant="secondary" onClick={save} disabled={saving}>
               {saving ? <Spinner className="size-4" /> : <Save />} {saving ? "Saving…" : "Save"}
             </Button>
           </div>

@@ -7,7 +7,7 @@
  * embedded as an escaped string that runs once the page has parsed.
  */
 
-const BASE_STYLES = `body { margin: 0; padding: 16px; font-family: sans-serif; background-color: white; color: black; }`;
+export const BASE_STYLES = `body { margin: 0; padding: 16px; font-family: sans-serif; background-color: white; color: black; }`;
 
 // U+2028/U+2029 end a line in older JS parsers; built with fromCharCode so the source stays ASCII
 const LINE_SEPARATOR = String.fromCharCode(0x2028);
@@ -53,10 +53,13 @@ export function buildPreviewDocument({
 }): string {
   // "</style" inside the CSS would end our <style> early
   const safeCss = css.replace(/<\/style/gi, "<\\/style");
-  const ours =
-    `<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">` +
-    `<style>${BASE_STYLES}\n${safeCss}</style>${systemScript}${userCodeRunner(js)}`;
+  return withHead(html, `${META}<style>${BASE_STYLES}\n${safeCss}</style>${systemScript}${userCodeRunner(js)}`);
+}
 
+export const META = `<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">`;
+
+/** The user's markup with `ours` at the very start of its head, adding the parts it lacks. */
+export function withHead(html: string, ours: string): string {
   if (HEAD_OPEN.test(html)) return html.replace(HEAD_OPEN, (tag) => tag + ours);
   if (HTML_OPEN.test(html)) return html.replace(HTML_OPEN, (tag) => `${tag}<head>${ours}</head>`);
   if (BODY_OPEN.test(html)) return `<!DOCTYPE html><html><head>${ours}</head>${html}</html>`;
